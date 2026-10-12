@@ -148,6 +148,10 @@ function doPost(e) {
             case 'deleteK2Batch': return ok(handleDeleteK2Batch(requireStaff(session), payload));
             case 'compileK2BatchPdf': return ok(handleCompileK2SavedBatchPdf(requireStaff(session), payload));
             case 'buildK2ManualResults': return ok(handleBuildK2SavedBatchResults(requireStaff(session), payload));
+            case 'listK2Teachers': return ok(handleListK2Teachers(requireStaff(session)));
+            case 'buildK2TeacherResults': return ok(handleBuildK2TeacherResults(requireStaff(session), payload));
+            case 'previewK2TeacherResults': return ok(handlePreviewK2TeacherResults(requireStaff(session), payload));
+            case 'updateK2BatchDetails': return ok(handleUpdateK2BatchDetails(requireStaff(session), payload));
             case 'getMaintenance': return ok(handleGetMaintenance(session));
             case 'setMaintenance': return ok(handleSetMaintenance(requireAdmin(session), payload));
             case 'getProfile': return ok(handleGetProfile(requireAuth(session)));
@@ -1668,7 +1672,13 @@ function formResponsesFromForm(formId, name) {
         return items.map(function (it) { var v = byId[it.getId()]; if (v == null)
             return ''; return (v instanceof Array) ? v.join(', ') : String(v); });
     });
-    return { name: name, headers: headers, rows: rows };
+    return {
+        name: name,
+        formTitle: String(form.getTitle() || name),
+        formDescription: String(form.getDescription() || ''),
+        headers: headers,
+        rows: rows
+    };
 }
 function sheetDataRowCount(values) {
     var n = 0;
@@ -1711,7 +1721,16 @@ function formResponsesFromSheet(ss, name) {
         if (keep)
             rows.push(r.map(function (c) { return c == null ? '' : (c instanceof Date ? c.toISOString() : String(c)); }));
     }
-    return { name: name, headers: headers, rows: rows };
+    var formTitle = '', formDescription = '';
+    try {
+        var formUrl = ss.getFormUrl();
+        if (formUrl) {
+            var linkedForm = FormApp.openByUrl(formUrl);
+            formTitle = String(linkedForm.getTitle() || '');
+            formDescription = String(linkedForm.getDescription() || '');
+        }
+    } catch (formMetaErr) { }
+    return { name: name, formTitle: formTitle, formDescription: formDescription, headers: headers, rows: rows };
 }
 function openResponseSheet(sheetId, tabName) {
     var id = String(sheetId || '').trim();
@@ -2631,7 +2650,7 @@ function k2AppendAnsweredPaper(body, entry, addBreak) {
     var info = body.appendTable([
         ['Name of Teacher:', entry.teacher],
         ['Subject:', entry.subject || ''],
-        ['Grade Level:', entry.gradeLevel || ''],
+        ['Grade & Section:', (entry.gradeLevel || '') + (entry.section ? ' – ' + entry.section : '')],
         ['Your Name:', entry.student]
     ]);
     try { info.getColumnWidth(0); } catch (ignore) { }
@@ -2720,8 +2739,13 @@ function handleBuildK2ManualResults(session, p) {
 // ---------------------------------------------------------------------------
 var K2_BATCH_HEADERS = ['id','teacher','subject','schoolYear','papersJson','paperCount',
     'cleanlinessAvg','disciplineAvg','masteryAvg','personalityAvg','overallAvg',
-    'encodedBy','createdAt','updatedAt','pdfUrl','resultUrl'];
-function k2BatchSheet() { return sheetOrCreate('K2 Manual Batches', K2_BATCH_HEADERS); }
+    'encodedBy','createdAt','updatedAt','pdfUrl','resultUrl','gradeLevel','section'];
+function k2BatchSheet() {
+    var sh=sheetOrCreate('K2 Manual Batches',K2_BATCH_HEADERS),head=sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0];
+    // Append only missing fields; never move or overwrite existing saved columns.
+    ['gradeLevel','section'].forEach(function(h){if(head.indexOf(h)<0){head.push(h);if(sh.getMaxColumns()<head.length)sh.insertColumnsAfter(sh.getMaxColumns(),head.length-sh.getMaxColumns());sh.getRange(1,head.length).setValue(h);}});
+    return sh;
+}
 function k2ValidatePapers(raw) {
     var papers = raw instanceof Array ? raw : [];
     if (!papers.length) throw httpError('Add at least one paper before saving the batch.', 'BAD_REQUEST');
@@ -2748,8 +2772,8 @@ function k2BatchResults(papers) {
 function k2BatchCols(headers) { return k2ManualCols(headers); }
 function k2BatchEntry(row, c, rowNo) {
     var papers=[]; try{papers=JSON.parse(String(row[c.papersJson]||'[]'));}catch(e){}
-    return { id:String(row[c.id]||''), teacher:String(row[c.teacher]||''), subject:String(row[c.subject]||''), schoolYear:String(row[c.schoolYear]||''),
-        papers:papers, paperCount:Number(row[c.paperCount]||papers.length||0), cleanlinessAvg:Number(row[c.cleanlinessAvg]||0), disciplineAvg:Number(row[c.disciplineAvg]||0),
+    return { id:String(row[c.id]||''), teacher:String(row[c.teacher]||''), subject:String(row[c.subject]||''), schoolYear:String(row[c.schoolYear]||''),gradeLevel:String(row[c.gradeLevel]||''),section:String(row[c.section]||''),
+        papers:papers, paperCount:papers.length,storedPaperCount:Number(row[c.paperCount]||0), cleanlinessAvg:Number(row[c.cleanlinessAvg]||0), disciplineAvg:Number(row[c.disciplineAvg]||0),
         masteryAvg:Number(row[c.masteryAvg]||0), personalityAvg:Number(row[c.personalityAvg]||0), overallAvg:Number(row[c.overallAvg]||0), encodedBy:String(row[c.encodedBy]||''),
         createdAt:String(row[c.createdAt]||''), updatedAt:String(row[c.updatedAt]||''), pdfUrl:String(row[c.pdfUrl]||''), resultUrl:String(row[c.resultUrl]||''), _row:rowNo };
 }
@@ -2764,28 +2788,159 @@ function handleSaveK2Batch(session,p){
     if(!/^[^,]+,\s*[^,]+$/.test(teacher))throw httpError('Teacher name must use SURNAME, FIRST NAME format.','BAD_REQUEST');
     if(!subject)throw httpError('Subject is required.','BAD_REQUEST');
     if(!/^\d+$/.test(year))throw httpError('School Year must contain numbers only.','BAD_REQUEST');
-    var papers=k2ValidatePapers(p.papers),res=k2BatchResults(papers),now=nowStamp(),sh=k2BatchSheet(),v=sh.getDataRange().getValues(),c=k2BatchCols(v[0]);
+    var gradeLevel=String(p.gradeLevel||'').trim().toUpperCase(),section=k2SectionName(p.section);
+    if(gradeLevel && ['KINDER','GRADE 1','GRADE 2'].indexOf(gradeLevel)<0)throw httpError('Choose Kinder, Grade 1, or Grade 2.','BAD_REQUEST');
+    if(!gradeLevel && !p.id)throw httpError('Choose the batch grade level.','BAD_REQUEST');
+    if(!section)throw httpError('Enter the section for this batch.','BAD_REQUEST');
+    var papers=k2ValidatePapers(p.papers);
+    if(gradeLevel && papers.some(function(paper){return paper.gradeLevel!==gradeLevel;}))throw httpError('All papers must match the batch grade level. Correct the paper grades before saving.','BAD_REQUEST');
+    var res=k2BatchResults(papers),now=nowStamp(),sh=k2BatchSheet(),v=sh.getDataRange().getValues(),c=k2BatchCols(v[0]);
     var id=String(p.id||'').trim(),rowNo=0,created=now,encoded=session.username,pdfUrl='',resultUrl='';
     if(id){for(var r=1;r<v.length;r++)if(String(v[r][c.id]||'')===id){rowNo=r+1;created=String(v[r][c.createdAt]||now);encoded=String(v[r][c.encodedBy]||session.username);pdfUrl=String(v[r][c.pdfUrl]||'');resultUrl=String(v[r][c.resultUrl]||'');break;}if(!rowNo)throw httpError('Batch to update was not found.','NOT_FOUND');}
     else{id=Utilities.getUuid();rowNo=sh.getLastRow()+1;}
-    var map={id:id,teacher:teacher,subject:subject,schoolYear:year,papersJson:JSON.stringify(papers),paperCount:papers.length,
+    var map={id:id,teacher:teacher,subject:subject,schoolYear:year,gradeLevel:gradeLevel,section:section,papersJson:JSON.stringify(papers),paperCount:papers.length,
         cleanlinessAvg:res.cleanlinessAvg,disciplineAvg:res.disciplineAvg,masteryAvg:res.masteryAvg,personalityAvg:res.personalityAvg,overallAvg:res.overallAvg,
         encodedBy:encoded,createdAt:created,updatedAt:now,pdfUrl:pdfUrl,resultUrl:resultUrl};
-    var row=K2_BATCH_HEADERS.map(function(h){var x=map[h]===undefined?'':map[h];return typeof x==='string'&&h!=='papersJson'?k2SafeCell(x):x;});
-    sh.getRange(rowNo,1,1,row.length).setValues([row]);return k2ClientBatch(k2BatchEntry(row,k2BatchCols(K2_BATCH_HEADERS),rowNo));
+    var row=v[0].map(function(h){var x=map[h]===undefined?(rowNo<=v.length?v[rowNo-1][c[h]]:''):map[h];return typeof x==='string'&&h!=='papersJson'?k2SafeCell(x):x;});
+    sh.getRange(rowNo,1,1,row.length).setValues([row]);return k2ClientBatch(k2BatchEntry(row,c,rowNo));
 }
-function handleListK2Batches(session,p){p=p||{};var y=String(p.schoolYear||'').toLowerCase(),t=String(p.teacher||'').toLowerCase(),s=String(p.subject||'').toLowerCase();var out=k2AllBatches().filter(function(x){return(!y||x.schoolYear.toLowerCase().indexOf(y)>=0)&&(!t||x.teacher.toLowerCase().indexOf(t)>=0)&&(!s||x.subject.toLowerCase().indexOf(s)>=0);});out.sort(function(a,b){return a.updatedAt<b.updatedAt?1:-1;});return{batches:out.slice(0,300).map(k2ClientBatch),total:out.length};}
+function handleListK2Batches(session,p){p=p||{};var y=String(p.schoolYear||'').toLowerCase(),t=String(p.teacher||'').toLowerCase(),s=String(p.subject||'').toLowerCase();var out=k2AllBatches().filter(function(x){return(!y||x.schoolYear.toLowerCase().indexOf(y)>=0)&&(!t||(p.exactTeacher?k2TeacherKey(x.teacher)===k2TeacherKey(p.teacher):x.teacher.toLowerCase().indexOf(t)>=0))&&(!s||x.subject.toLowerCase().indexOf(s)>=0);});out.sort(function(a,b){return a.updatedAt<b.updatedAt?1:-1;});var offset=Math.max(0,Math.floor(Number(p.offset)||0)),limit=Math.min(300,Math.max(1,Math.floor(Number(p.limit)||300)));return{batches:out.slice(offset,offset+limit).map(k2ClientBatch),total:out.length,hasMore:offset+limit<out.length};}
 function handleDeleteK2Batch(session,p){var b=k2FindBatch(p&&p.id);k2BatchSheet().deleteRow(b._row);return{deleted:true,id:b.id};}
-function k2BatchPaperEntries(batch){return batch.papers.map(function(p){return{controlNo:p.classNo,student:p.student,gradeLevel:p.gradeLevel,scores:p.scores,comment:p.comment,teacher:batch.teacher,subject:batch.subject,schoolYear:batch.schoolYear};});}
+function k2BatchPaperEntries(batch){return batch.papers.map(function(p){return{controlNo:p.classNo,student:p.student,gradeLevel:p.gradeLevel,section:batch.section||'',scores:p.scores,comment:p.comment,teacher:batch.teacher,subject:batch.subject,schoolYear:batch.schoolYear};});}
 function k2UpdateBatchLink(batch,header,value){var sh=k2BatchSheet(),v=sh.getDataRange().getValues(),c=k2BatchCols(v[0]);if(c[header]>=0)sh.getRange(batch._row,c[header]+1).setValue(value);}
 function handleCompileK2SavedBatchPdf(session,p){var b=k2FindBatch(p&&p.id),result=k2MakePaperPdf(k2BatchPaperEntries(b),false);k2UpdateBatchLink(b,'pdfUrl',result.driveUrl);return result;}
 function handleBuildK2SavedBatchResults(session,p){
-    var b=k2FindBatch(p&&p.id),comments=b.papers.map(function(x){return x.comment;}).filter(Boolean);
-    var record={source:'Kinder-Grade 2 manual paper batch',teacher:b.teacher,subject:b.subject,section:'KINDER-G2',grade:0,templateKey:'kinderg2',
-        students:b.papers.map(function(x){return{name:x.student,scores:x.scores.slice()};}),commentGroups:comments.length?[{question:'Write something about your teacher.',lines:evalBuildCommentSummary(comments)}]:[]};
-    var fileName=evalSlug(b.teacher)+'_KINDER_GRADE_2_'+evalSlug(b.subject)+'_'+evalSlug(b.schoolYear),notes=[],folder=k2TeacherOutputFolder(b.teacher);
-    var result=evalWriteWorkbook(evalTemplateFileId(),'kinderg2',[record],fileName,folder,notes),ss=SpreadsheetApp.openById(result.id);
-    var oldTab=ss.getSheetByName(result.tabs[0]);if(oldTab){var wanted=('KINDER-G2 – '+b.subject).replace(/[\[\]\*\/\\\?:]/g,'-').substring(0,95);oldTab.setName(wanted);result.tabs=[wanted];}
+    var b=k2FindBatch(p&&p.id),compiled=k2TeacherRecords([b],b.teacher,b.schoolYear),notes=[],folder=k2TeacherOutputFolder(b.teacher);
+    var fileName=evalSlug(b.teacher)+'_KINDER_GRADE_2_'+evalSlug(b.subject)+'_'+evalSlug(b.schoolYear)+'_'+evalSlug(b.section||'NO_SECTION')+'_'+evalSlug(b.id);
+    compiled.records.forEach(function(record){record.reportBaseName=fileName+'_REPORT';});
+    if(compiled.records.some(function(record){return record.missingSection;}))notes.push('This older batch has no section. Open it, enter its section, save, and rebuild.');
+    var result=evalWriteWorkbook(evalTemplateFileId(),'kinderg2',compiled.records,fileName,folder,notes,{expandStudentColumns:true});
     k2UpdateBatchLink(b,'resultUrl',result.url);
-    return{name:result.name,id:result.id,url:result.url,xlsxUrl:result.xlsxUrl,tabs:result.tabs,responses:result.responses,teacher:b.teacher,subject:b.subject,schoolYear:b.schoolYear,folderUrl:folder.getUrl(),notes:notes};
+    result.teacher=b.teacher;result.subject=b.subject;result.schoolYear=b.schoolYear;result.section=b.section||'';result.folderUrl=folder.getUrl();result.notes=notes;
+    return result;
+}
+
+// R43: compile saved manual papers per teacher, never across school years.
+function k2SectionName(value) {
+    return String(value||'').replace(/\s+/g,' ').trim().toUpperCase().slice(0,100);
+}
+function k2SectionKey(section) {
+    return k2SectionName(section).replace(/\bSAINT\b/g,'ST').replace(/\./g,'').replace(/\s+/g,' ').trim();
+}
+function k2GradeSectionLabel(grade,section) {
+    return (Number(grade)===0?'KINDER':'GRADE '+Number(grade))+' – '+section;
+}
+function k2TeacherKey(value) {
+    return String(value || '').replace(/\s+/g, ' ').trim().replace(/\s*,\s*/g, ', ').toUpperCase();
+}
+function k2TeacherCatalog(batches) {
+    var map = Object.create(null), list = [];
+    batches.forEach(function (b) {
+        var key = k2TeacherKey(b.teacher);
+        if (!key) return;
+        if (!map[key]) { map[key] = {teacher:key, paperCount:0, batchCount:0, years:[]}; list.push(map[key]); }
+        var item = map[key], year = String(b.schoolYear || '').trim();
+        item.paperCount += (b.papers || []).length; item.batchCount++;
+        if (year && item.years.indexOf(year) < 0) item.years.push(year);
+    });
+    list.forEach(function (item) { item.years.sort(function (a,b) { return Number(b)-Number(a) || b.localeCompare(a); }); });
+    list.sort(function (a,b) { return a.teacher.localeCompare(b.teacher); });
+    return list;
+}
+function handleListK2Teachers(session) { return {teachers:k2TeacherCatalog(k2AllBatches())}; }
+function k2TeacherRecords(batches, teacher, schoolYear) {
+    var key = k2TeacherKey(teacher), year = String(schoolYear || '').trim();
+    var matched = batches.filter(function (b) { return k2TeacherKey(b.teacher) === key && String(b.schoolYear || '').trim() === year; });
+    matched.sort(function (a,b) { return String(a.createdAt).localeCompare(String(b.createdAt)) || String(a.id).localeCompare(String(b.id)); });
+    var groups = Object.create(null), records = [], paperRows = [];
+    matched.forEach(function (b, batchIndex) {
+        // Validate legacy entries rather than silently omitting invalid papers.
+        var papers = k2ValidatePapers(b.papers), subject = String(b.subject || '').replace(/\s+/g,' ').trim().toUpperCase();
+        if (!subject) throw httpError('A saved batch has no subject. Open and correct it before building.','BAD_REQUEST');
+        if(b.gradeLevel && papers.some(function(paper){return paper.gradeLevel!==b.gradeLevel;}))throw httpError('A saved batch contains paper grades that differ from its batch grade. Use Edit details and explicitly apply the corrected grade to all papers, or edit the individual papers.','BAD_REQUEST');
+        papers.forEach(function (paper, index) {
+            var grade = paper.gradeLevel === 'KINDER' ? 0 : (paper.gradeLevel === 'GRADE 1' ? 1 : 2);
+            var savedSection=k2SectionName(b.section),section=savedSection||('SECTION NOT PROVIDED (SET '+(batchIndex+1)+')');
+            var gkey = grade + '|' + k2SectionKey(section) + '|' + subject;
+            if (!groups[gkey]) {
+                groups[gkey] = {source:'Saved K2 papers: '+key+' / '+year, teacher:key, subject:subject,
+                    section:k2GradeSectionLabel(grade,section), sectionName:section, missingSection:!savedSection, grade:grade, templateKey:'kinderg2', schoolYear:year,
+                    manualK2:true, reportBaseName:evalSlug(key)+'_KINDER_GRADE_2_'+evalSlug(year)+'_PAPER_REPORT',
+                    students:[], commentGroups:[], rawComments:[], sourceBatchIds:[]};
+                records.push(groups[gkey]);
+            }
+            if(groups[gkey].sourceBatchIds.indexOf(b.id)<0)groups[gkey].sourceBatchIds.push(b.id);
+            groups[gkey].students.push({name:paper.student, scores:paper.scores.slice(),batchId:b.id,paperIndex:index+1});
+            if (paper.comment) groups[gkey].rawComments.push(paper.comment);
+            // Each saved paper counts once; repeated names are not automatically discarded.
+            paperRows.push([b.id, index+1, key, subject, year, paper.gradeLevel, section, paper.classNo, paper.student].concat(paper.scores).concat([paper.comment]));
+        });
+    });
+    records.sort(function (a,b) { return a.grade-b.grade || a.sectionName.localeCompare(b.sectionName) || a.subject.localeCompare(b.subject); });
+    records.forEach(function (record) {
+        if (record.rawComments.length) record.commentGroups=[{question:'Write something about your teacher.',lines:evalBuildCommentSummary(record.rawComments)}];
+        delete record.rawComments;
+    });
+    var responseCount=records.reduce(function(total,record){return total+record.students.length;},0);
+    if(responseCount!==paperRows.length)throw httpError('Response counts did not reconcile. No output was generated.','DATA_ERROR');
+    return {batches:matched,records:records,paperRows:paperRows};
+}
+function handleBuildK2TeacherResults(session,p) {
+    p=p||{}; var teacher=k2TeacherKey(p.teacher),year=String(p.schoolYear||'').trim();
+    if(!teacher || !/^\d+$/.test(year)) throw httpError('Choose a teacher and school year.','BAD_REQUEST');
+    var compiled=k2TeacherRecords(k2AllBatches(),teacher,year);
+    if(!compiled.records.length) throw httpError('No saved papers were found for this teacher and school year.','NOT_FOUND');
+    var inspection=k2CompilationSummary(compiled),notes=inspection.warnings.slice(),folder=k2TeacherOutputFolder(teacher),fileName=evalSlug(teacher)+'_KINDER_GRADE_2_'+evalSlug(year)+'_PAPERS';
+    if(compiled.records.some(function(record){return record.missingSection;}))notes.push('Some older batches have no section. Their response sets are kept separate and labeled SECTION NOT PROVIDED. Open those batches, enter their sections, save, and rebuild.');
+    var result=evalWriteWorkbook(evalTemplateFileId(),'kinderg2',compiled.records,fileName,folder,notes,{expandStudentColumns:true});
+    if(result.responses!==compiled.paperRows.length)throw httpError('Workbook response count differs from saved papers. Review the batch data before using this output.','DATA_ERROR');
+    var ss=SpreadsheetApp.openById(result.id),audit=ss.insertSheet('SAVED PAPERS');
+    var headers=['Batch ID','Paper in batch','Teacher','Subject','School year','Grade level','Section','Class No.','Student'];
+    for(var q=1;q<=13;q++) headers.push('Q'+q);
+    headers.push('Original comment');
+    var data=[headers].concat(compiled.paperRows).map(function(row){return row.map(function(v){return typeof v==='string'?k2SafeCell(v):v;});});
+    if(audit.getMaxRows()<data.length) audit.insertRowsAfter(audit.getMaxRows(),data.length-audit.getMaxRows());
+    audit.getRange(1,1,data.length,headers.length).setValues(data);
+    audit.getRange(1,1,1,headers.length).setFontWeight('bold');audit.setFrozenRows(1);audit.setColumnWidth(headers.length,500);
+    SpreadsheetApp.flush();
+    // Reload row positions after generation, because another staff member may edit batches meanwhile.
+    var ids=Object.create(null);compiled.batches.forEach(function(b){ids[b.id]=true;});
+    k2AllBatches().forEach(function(b){if(ids[b.id])k2UpdateBatchLink(b,'resultUrl',result.url);});
+    result.teacher=teacher;result.schoolYear=year;result.batchCount=compiled.batches.length;
+    result.paperCount=compiled.paperRows.length;result.groups=inspection.groups;result.warnings=inspection.warnings;result.folderUrl=folder.getUrl();result.notes=notes;
+    return result;
+}
+
+// R45: inspect response-set counts and edit saved metadata without resubmitting papers.
+function k2CompilationSummary(compiled) {
+    var warnings=[],groups=compiled.records.map(function(record){
+        var count=record.students.length;
+        if(count===1)warnings.push(record.section+' / '+record.subject+': only 1 saved response. Verify its batch details and entries.');
+        if(record.missingSection)warnings.push(record.section+' / '+record.subject+': section is not recorded.');
+        return {gradeSection:record.section,subject:record.subject,responseCount:count,batchCount:record.sourceBatchIds.length};
+    });
+    compiled.batches.forEach(function(b){if(b.storedPaperCount!==undefined && b.storedPaperCount!==b.papers.length)warnings.push(b.teacher+' / '+b.subject+': stored batch count differed from the actual papers. The actual paper count is used.');});
+    return {groups:groups,paperCount:compiled.paperRows.length,batchCount:compiled.batches.length,warnings:warnings};
+}
+function handlePreviewK2TeacherResults(session,p) {
+    p=p||{};var teacher=k2TeacherKey(p.teacher),year=String(p.schoolYear||'').trim();
+    if(!teacher||!/^\d+$/.test(year))throw httpError('Choose a teacher and school year.','BAD_REQUEST');
+    var compiled=k2TeacherRecords(k2AllBatches(),teacher,year);
+    if(!compiled.records.length)throw httpError('No saved papers were found for this teacher and school year.','NOT_FOUND');
+    var result=k2CompilationSummary(compiled);result.teacher=teacher;result.schoolYear=year;return result;
+}
+function handleUpdateK2BatchDetails(session,p) {
+    p=p||{};var b=k2FindBatch(p.id);
+    if(p.expectedUpdatedAt && String(p.expectedUpdatedAt)!==String(b.updatedAt))throw httpError('This batch has changed since you opened it. Refresh Saved batches and edit it again.','CONFLICT');
+    var grade=String(p.gradeLevel||'').trim().toUpperCase();
+    if(grade && ['KINDER','GRADE 1','GRADE 2'].indexOf(grade)<0)throw httpError('Choose a valid grade level.','BAD_REQUEST');
+    var papers=JSON.parse(JSON.stringify(b.papers));
+    if(grade && papers.some(function(paper){return paper.gradeLevel!==grade;})){
+        if(p.applyGradeToPapers!==true)throw httpError('The selected grade differs from saved papers. Confirm Apply grade to all saved papers, or correct papers individually.','BAD_REQUEST');
+        papers.forEach(function(paper){paper.gradeLevel=grade;});
+    }
+    var result=handleSaveK2Batch(session,{id:b.id,teacher:p.teacher,subject:p.subject,schoolYear:p.schoolYear,gradeLevel:grade,section:p.section,papers:papers});
+    // Old links contain old labels/data. Keep the files, but clear stale batch links.
+    var current=k2FindBatch(result.id);k2UpdateBatchLink(current,'pdfUrl','');k2UpdateBatchLink(current,'resultUrl','');result.pdfUrl='';result.resultUrl='';
+    return result;
 }

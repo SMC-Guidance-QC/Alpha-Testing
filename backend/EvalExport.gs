@@ -37,19 +37,19 @@ var EVAL_TEMPLATES = {
         sheetName: 'SENIOR HIGH SCHOOL TEMPLATE',
         label: 'SENIOR HIGH SCHOOL',
         rows: [7, 8, 9, 10, 11, 12, 13, 14, 18, 19, 20, 21, 22, 23, 24, 25],
-        firstCol: 2, lastCol: 34   // B..AH = 33 students, AVERAGES in AI
+        firstCol: 2, lastCol: 44   // B..AR = 43 students, AVERAGES in AS
     },
     jhs: {
         sheetName: 'JUNIOR HIGH SCHOOL TEMPLATE',
         label: 'JUNIOR HIGH SCHOOL',
         rows: [7, 8, 9, 10, 11, 12, 13, 14, 18, 19, 20, 21, 22, 23, 24, 25],
-        firstCol: 2, lastCol: 39
+        firstCol: 2, lastCol: 51   // B..AY = 50 students, AVERAGES in AZ
     },
     g5g6: {
         sheetName: 'G5-G6 TEMPLATE',
         label: 'G5-G6',
         rows: [7, 8, 9, 10, 11, 12, 13, 14, 18, 19, 20, 21, 22, 23, 24, 25],
-        firstCol: 2, lastCol: 36   // B..AJ = 35 students, AVERAGES in AK
+        firstCol: 2, lastCol: 43   // B..AQ = 42 students, AVERAGES in AR
     },
     g3g4: {
         sheetName: 'G3-G4 TEMPLATE',
@@ -72,6 +72,35 @@ function evalTemplateKeyForGrade(grade) {
     if (grade <= 6) return 'g5g6';
     if (grade <= 10) return 'jhs';
     return 'shs';
+}
+
+var EVAL_LEVEL_FILTERS = {
+    all: 'All levels',
+    elementary: 'Elementary (Kinder–Grade 6)',
+    kinderg2: 'Kinder–Grade 2',
+    g3g4: 'Grades 3–4',
+    g5g6: 'Grades 5–6',
+    jhs: 'Junior High School (Grades 7–10)',
+    shs: 'Senior High School (Grades 11–12)'
+};
+
+function evalNormalizeLevelFilter(value) {
+    var key = String(value || 'all').toLowerCase().replace(/[^a-z0-9]/g, '');
+    if (!EVAL_LEVEL_FILTERS[key]) throw httpError('Unknown evaluation level selection.', 'BAD_REQUEST');
+    return key;
+}
+
+function evalRecordMatchesLevel(record, level) {
+    level = level || 'all';
+    var grade = Number(record.grade);
+    if (level === 'all') return true;
+    if (level === 'elementary') return grade >= 0 && grade <= 6;
+    if (level === 'kinderg2') return grade >= 0 && grade <= 2;
+    if (level === 'g3g4') return grade >= 3 && grade <= 4;
+    if (level === 'g5g6') return grade >= 5 && grade <= 6;
+    if (level === 'jhs') return grade >= 7 && grade <= 10;
+    if (level === 'shs') return grade >= 11 && grade <= 12;
+    return false;
 }
 
 var EVAL_TEACHER_KEYS = ['teacher', 'faculty', 'instructor', 'guro'];
@@ -175,6 +204,28 @@ function evalFindColumn(headers, keys) {
     return -1;
 }
 
+function evalFindIdentityColumn(headers, type) {
+    var allowed = type === 'teacher' ? {
+        'teacher': 1, 'teacher name': 1, 'teachers name': 1, 'name of teacher': 1,
+        'name of the teacher': 1, 'teacher being evaluated': 1, 'faculty': 1,
+        'faculty name': 1, 'instructor': 1, 'instructor name': 1, 'guro': 1
+    } : {
+        'subject': 1, 'subject name': 1, 'name of subject': 1, 'name of the subject': 1,
+        'subject taught': 1, 'subject being evaluated': 1, 'subject of teacher': 1,
+        'subject of the teacher': 1, 'teacher subject': 1, 'teachers subject': 1, 'asignatura': 1
+    };
+    for (var i = 0; i < headers.length; i++) {
+        var normalized = String(headers[i] || '').toLowerCase()
+            .replace(/[’']/g, '').replace(/[^a-z0-9]+/g, ' ').replace(/\s+/g, ' ').trim();
+        if (allowed[normalized]) return i;
+    }
+    return -1;
+}
+
+function evalIsIdentityMetadataHeader(header) {
+    return evalFindIdentityColumn([header], 'teacher') === 0 || evalFindIdentityColumn([header], 'subject') === 0;
+}
+
 function evalNameKey(text) {
     return String(text || '').toLowerCase().replace(/[^a-z]/g, '')
         .replace(/^(mr|ms|mrs|sir|maam|madam|teacher)/, '');
@@ -213,13 +264,58 @@ function evalNormalizeTeacher(names) {
     return winner;
 }
 
+/**
+ * Conservative local cleanup for student comments. It fixes common objective
+ * typos, standalone "i", English capitalization, and the first letter after
+ * sentence-ending punctuation. It never paraphrases or sends comments to an
+ * external service, so the student's thought remains intact.
+ */
+function evalNormalizeCommentText(value) {
+    var text = String(value === null || value === undefined ? '' : value)
+        .replace(/\s+/g, ' ').trim();
+    if (!text) return '';
+    var letters = text.replace(/[^A-Za-z]/g, '');
+    if (letters.length >= 4) {
+        var upperLetters = letters.replace(/[^A-Z]/g, '').length;
+        if (upperLetters / letters.length >= 0.8) text = text.toLowerCase();
+    }
+    var fixes = [
+        [/\balot\b/gi, 'a lot'], [/\beverytime\b/gi, 'every time'], [/\binfront\b/gi, 'in front'],
+        [/\brecieve\b/gi, 'receive'], [/\bdefinately\b/gi, 'definitely'], [/\bseperate\b/gi, 'separate'],
+        [/\bespecailly\b/gi, 'especially'], [/\bgramatically\b/gi, 'grammatically'],
+        [/\benganging\b/gi, 'engaging'], [/\bdisclipine\b/gi, 'discipline'], [/\bdisclipined\b/gi, 'disciplined'],
+        [/\bembarass\b/gi, 'embarrass'], [/\b(?:embarased|embarassed|embarrased)\b/gi, 'embarrassed'], [/\bhumilate\b/gi, 'humiliate'],
+        [/\brecpecfully\b/gi, 'respectfully'], [/\bteh\b/gi, 'the'], [/\bwierd\b/gi, 'weird'], [/\bteacherr\b/gi, 'teacher'],
+        [/\b(?:shes|shess)\b/gi, "she's"], [/\bhes\b/gi, "he's"], [/\bdont\b/gi, "don't"],
+        [/\bdoesnt\b/gi, "doesn't"], [/\bdidnt\b/gi, "didn't"], [/\bisnt\b/gi, "isn't"],
+        [/\barent\b/gi, "aren't"], [/\bwasnt\b/gi, "wasn't"], [/\bwerent\b/gi, "weren't"],
+        [/\bcant\b/gi, "can't"], [/\bcouldnt\b/gi, "couldn't"], [/\bwouldnt\b/gi, "wouldn't"],
+        [/\bshouldnt\b/gi, "shouldn't"], [/\bim\b/gi, "I'm"], [/\bive\b/gi, "I've"],
+        [/\benglish\b/gi, 'English'], [/\bms\.?\s+/gi, 'Ms. '], [/\bshw\b/gi, 'she'],
+        [/\btome\b/gi, 'to me']
+    ];
+    for (var f = 0; f < fixes.length; f++) text = text.replace(fixes[f][0], fixes[f][1]);
+    text = text.replace(/\bi\b/g, 'I');
+    text = text.replace(/\b(Ms\.|Mr\.|Mrs\.)\s+([a-z])/g, function (_, title, first) { return title + ' ' + first.toUpperCase(); });
+
+    var chars = text.split(''), capitalizeNext = true;
+    for (var i = 0; i < chars.length; i++) {
+        if (/[A-Za-z]/.test(chars[i])) {
+            if (capitalizeNext) chars[i] = chars[i].toUpperCase();
+            capitalizeNext = false;
+        }
+        if (/[.!?]/.test(chars[i])) capitalizeNext = true;
+    }
+    return chars.join('');
+}
+
 /** Comment summary: unique, shortest to longest, duplicates collapsed with a count. */
 function evalBuildCommentSummary(comments) {
     var SKIP = { 'n/a': 1, 'na': 1, 'none': 1, '-': 1, 'wala': 1, 'no comment': 1, 'nothing': 1 };
     var map = {}, order = [];
     for (var i = 0; i < comments.length; i++) {
         var cell = comments[i];
-        var text = String(cell === null || cell === undefined ? '' : cell).replace(/\s+/g, ' ').trim();
+        var text = evalNormalizeCommentText(cell);
         if (!text) continue;
         if (SKIP[text.toLowerCase()]) continue;
         var key = text.toLowerCase();
@@ -336,6 +432,74 @@ function evalRecordSignature(record) {
         evalSignatureText(record.templateKey), students.join('||')].join('###');
 }
 
+function evalHeaderMetadata(table, teacherFolder, grade) {
+    var title = String(table.formTitle || table.name || '').replace(/\s*\(responses?\)\s*$/i, '').trim();
+    var description = String(table.formDescription || '');
+    var teacher = '', subject = '';
+
+    function labeled(text, label) {
+        var re = new RegExp('(?:^|[\\n|;])\\s*' + label + '\\s*[:=-]\\s*([^\\n|;]+)', 'i');
+        var m = String(text || '').match(re);
+        return m ? String(m[1] || '').trim() : '';
+    }
+
+    teacher = labeled(description, '(?:name\\s+of\\s+teacher|teacher)') ||
+        labeled(title, '(?:name\\s+of\\s+teacher|teacher)');
+    subject = labeled(description, '(?:subject(?:\\s+taught)?)') ||
+        labeled(title, '(?:subject(?:\\s+taught)?)');
+
+    var parts = title.split(/\s*[-–—]\s*/).filter(function (x) { return !!String(x || '').trim(); });
+    var folderKey = evalNameKey(teacherFolder);
+    var gradeIndex = -1, titleGrade = null;
+    for (var i = 0; i < parts.length; i++) {
+        var gm = String(parts[i]).match(/(?:GRADE\s*)?(\d{1,2})\b/i);
+        if (gm) { gradeIndex = i; titleGrade = Number(gm[1]); break; }
+    }
+
+    var firstIsTeacher = !!(parts.length && folderKey &&
+        (evalNameKey(parts[0]).indexOf(folderKey) >= 0 || folderKey.indexOf(evalNameKey(parts[0])) >= 0));
+    if (!teacher && firstIsTeacher) teacher = String(parts[0]).trim();
+    if (!teacher && !teacherFolder && gradeIndex > 1) { teacher = String(parts[0]).trim(); firstIsTeacher = true; }
+    if (!teacher) teacher = String(teacherFolder || '').trim();
+
+    if (!subject && gradeIndex >= 0) {
+        var start = firstIsTeacher ? 1 : 0;
+        var subjectParts = parts.slice(start, gradeIndex + 1);
+        if (subjectParts.length) {
+            subjectParts[subjectParts.length - 1] = subjectParts[subjectParts.length - 1]
+                .replace(/(?:GRADE\s*)?\d{1,2}\b/ig, '').trim();
+            subject = subjectParts.filter(function (x) { return !!String(x || '').trim(); }).join(' ').trim();
+        }
+    }
+
+    if (!subject) {
+        var upperTitle = title.toUpperCase();
+        var subjectNames = [];
+        for (var key in EVAL_SUBJECT_ACRONYMS) if (EVAL_SUBJECT_ACRONYMS.hasOwnProperty(key)) subjectNames.push(key);
+        subjectNames.sort(function (a, b) { return b.length - a.length; });
+        for (var si = 0; si < subjectNames.length; si++) {
+            if (upperTitle.indexOf(subjectNames[si]) >= 0) { subject = subjectNames[si]; break; }
+        }
+    }
+
+    var finalGrade = titleGrade !== null ? titleGrade : Number(grade);
+    if (subject && finalGrade >= 1 && finalGrade <= 12 && !new RegExp('\\b' + finalGrade + '\\b').test(subject)) subject += ' ' + finalGrade;
+    return { teacher: teacher, subject: subject, title: title };
+}
+
+function evalApplyHeaderMetadata(record, table, teacherFolder) {
+    if (record.teacher && record.subject) return '';
+    var recovered = evalHeaderMetadata(table, teacherFolder, record.grade);
+    var used = [];
+    if (!record.teacher && recovered.teacher) { record.teacher = recovered.teacher; used.push('teacher'); }
+    if (!record.subject && recovered.subject) { record.subject = recovered.subject; used.push('subject'); }
+    if (record.teacher && record.section && String(record.section).toLowerCase().indexOf('class adviser') === -1 && evalIsAdviser(record.teacher, record.section)) {
+        record.section = 'CLASS ADVISER - ' + record.section;
+    }
+    if (!used.length) return '';
+    return recovered.title + ': recovered ' + used.join(' and ') + ' from the Google Form header.';
+}
+
 /**
  * @param {{name:string, headers:Array, rows:Array}} table
  * @param {boolean} skipAdviserLookup  true when running outside Apps Script
@@ -355,8 +519,8 @@ function evalBuildRecord(table, skipAdviserLookup) {
         return out;
     });
 
-    var iTeacher = evalFindColumn(headers, EVAL_TEACHER_KEYS);
-    var iSubject = evalFindColumn(headers, EVAL_SUBJECT_KEYS);
+    var iTeacher = evalFindIdentityColumn(headers, 'teacher');
+    var iSubject = evalFindIdentityColumn(headers, 'subject');
     var iSection = evalFindColumn(headers, EVAL_SECTION_KEYS);
     var iStudent = evalFindColumn(headers, EVAL_STUDENT_KEYS);
     var iTime = evalFindColumn(headers, EVAL_TIME_KEYS);
@@ -374,7 +538,7 @@ function evalBuildRecord(table, skipAdviserLookup) {
     // Split the remaining columns into ratings versus comments.
     var scoreIdx = [], commentIdx = [];
     for (var c = 0; c < width; c++) {
-        if (meta[c] || c === iAdviser) continue;
+        if (meta[c] || c === iAdviser || evalIsIdentityMetadataHeader(headers[c])) continue;
         var column = rows.map(function (r) { return r[c]; });
         if (evalLooksLikeScale(column)) scoreIdx.push(c);
         else commentIdx.push(c);
@@ -570,11 +734,16 @@ function handleListGeneratedEvals(session) {
             var d = f.getLastUpdated();
             if (d) when = Utilities.formatDate(d, Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm');
         } catch (e) { /* keep going without a date */ }
+        var mime = f.getMimeType();
+        var isSheet = mime === MimeType.GOOGLE_SHEETS;
+        var isDocx = mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' || /\.docx$/i.test(f.getName());
         return {
             name: f.getName(),
             url: f.getUrl(),
             id: f.getId(),
-            xlsxUrl: 'https://docs.google.com/spreadsheets/d/' + f.getId() + '/export?format=xlsx',
+            kind: isDocx ? 'docx' : (isSheet ? 'workbook' : 'file'),
+            xlsxUrl: isSheet ? 'https://docs.google.com/spreadsheets/d/' + f.getId() + '/export?format=xlsx' : '',
+            downloadUrl: isDocx ? 'https://drive.google.com/uc?export=download&id=' + f.getId() : '',
             updated: when
         };
     }
@@ -668,9 +837,11 @@ function handleListEvalBatches(session) {
  * payload:
  *   folderId  optional - build just this teacher subfolder. Omit for all.
  *   dryRun    optional - report what WOULD be built without creating files.
+ *   level     optional - all, elementary, kinderg2, g3g4, g5g6, jhs, or shs.
  */
 function handleBuildEvalWorkbooks(session, p) {
     p = p || {};
+    var levelFilter = evalNormalizeLevelFilter(p.level);
     var templateId = evalTemplateFileId();
     var root = formsFolder();
 
@@ -701,7 +872,7 @@ function handleBuildEvalWorkbooks(session, p) {
     }
 
     var outFolder = p.dryRun ? null : evalOutputFolder();
-    var created = [], notes = ['Evaluation engine R16 active — canonical section mapping and normalized subject grouping enabled.'];
+    var created = [], notes = ['Evaluation engine R45 active — K2 response counts are reconciled, manual-paper totals are response-weighted, and saved batch details can be edited; repeated build notes remain deduplicated, identity metadata is excluded from comments, and staff DOCX access remains active.'];
 
     var totalEntries = 0;
     for (var bc = 0; bc < batches.length; bc++) totalEntries += (batches[bc].entries || []).length;
@@ -718,7 +889,7 @@ function handleBuildEvalWorkbooks(session, p) {
     // them. There is no way to finish them all inside Google's 6-minute ceiling,
     // so stop cleanly with time to spare and report what is left.
     var buildStarted = Date.now();
-    var remaining = [];
+    var remaining = [], matchedRecords = 0;
 
     for (var b = 0; b < batches.length; b++) {
         var batch = batches[b];
@@ -749,6 +920,14 @@ function handleBuildEvalWorkbooks(session, p) {
                 var built = evalBuildRecord(tables[ti], false);
                 if (built.note) notes.push(built.note);
                 if (!built.ok) continue;
+                var recoveredNote = evalApplyHeaderMetadata(built.record, tables[ti], batch.name);
+                if (recoveredNote) notes.push(recoveredNote);
+                if (!built.record.teacher || !built.record.subject) {
+                    notes.push(tables[ti].name + ': teacher or subject is still missing. Rename the Form header using TEACHER-SUBJECT-GRADE-SECTION.');
+                    continue;
+                }
+                if (!evalRecordMatchesLevel(built.record, levelFilter)) continue;
+                matchedRecords++;
 
                 var signature = evalRecordSignature(built.record);
                 if (seenRecordSignatures[signature]) {
@@ -804,9 +983,15 @@ function handleBuildEvalWorkbooks(session, p) {
                 id: result.id,
                 xlsxUrl: result.xlsxUrl,
                 folder: destFolder.getName(),
-                folderUrl: destFolder.getUrl()
+                folderUrl: destFolder.getUrl(),
+                docxFiles: result.docxFiles || []
             });
         }
+    }
+
+    if (levelFilter !== 'all') {
+        notes.push('Selected evaluation level: ' + EVAL_LEVEL_FILTERS[levelFilter] + '. Only matching workbooks and DOCX reports were processed.');
+        if (!matchedRecords) notes.push('No evaluation responses matched the selected level.');
     }
 
     if (remaining.length) {
@@ -817,10 +1002,21 @@ function handleBuildEvalWorkbooks(session, p) {
             '. Pick each one from the teacher dropdown and build it individually.');
     }
 
+    var uniqueNotes = [], noteSeen = {};
+    for (var ni = 0; ni < notes.length; ni++) {
+        var noteKey = String(notes[ni] || '').replace(/\s+/g, ' ').trim();
+        if (!noteKey || noteSeen[noteKey]) continue;
+        noteSeen[noteKey] = true;
+        uniqueNotes.push(notes[ni]);
+    }
+    notes = uniqueNotes;
+
     return {
         remaining: remaining,
         generatedAt: nowStamp(),
         folderName: root.getName(),
+        selectedLevel: levelFilter,
+        selectedLevelLabel: EVAL_LEVEL_FILTERS[levelFilter],
         outputFolder: p.dryRun ? '' : outFolder.getName(),
         outputFolderUrl: p.dryRun ? '' : outFolder.getUrl(),
         files: created,
@@ -858,10 +1054,16 @@ var EVAL_SECTION_ROSTER = {
 };
 
 var EVAL_SUBJECT_ACRONYMS = {
+    'ENGLISH': 'ENG',
+    'ENG': 'ENG',
     'MATHEMATICS': 'MATH',
     'MATH': 'MATH',
+    'FILIPINO': 'FIL',
+    'FIL': 'FIL',
     'GENERAL MATHEMATICS': 'GENMATH',
     'GEN MATH': 'GENMATH',
+    'PRE CALCULUS': 'P-CAL',
+    'BASIC CALCULUS': 'B-CAL',
     'STATISTICS AND PROBABILITY': 'STATS&PROB',
     'ARALING PANLIPUNAN': 'AP',
     'PHYSICAL EDUCATION': 'PE',
@@ -1007,6 +1209,7 @@ function evalTabLabel(record, templateKey, fallbackSections) {
     var section = String(record.section || '').trim();
 
     var hasGrade = record.grade !== null && record.grade !== undefined && String(record.grade) !== '';
+    if (record.manualK2) return section + (subject ? ' - ' + subject : '');
     var letter = record.officialSectionLetter || (hasGrade ? evalSectionLetter(record.grade, section, fallbackSections) : '');
     if (hasGrade && letter) {
         var gradeCode = Number(record.grade) === 0 ? 'K' : String(record.grade);
@@ -1047,38 +1250,9 @@ function evalSummaryBlocks(spec) {
  * Everything is a live formula, so editing a section tab updates the summary.
  */
 function evalWriteSummaryTab(ss, spec, records, tabNames, used) {
-    var groups = [], index = {};
-    for (var i = 0; i < records.length; i++) {
-        var subjectKey = evalSubjectAcronym(records[i].subject) || evalSignatureText(records[i].subject) || '?';
-        var gk = String(records[i].grade == null ? '?' : records[i].grade) + '|' + subjectKey;
-        if (!(gk in index)) {
-            index[gk] = groups.length;
-            groups.push({ grade: records[i].grade, subject: records[i].subject, subjectKey: subjectKey, items: [] });
-        }
-        groups[index[gk]].items.push({ record: records[i], tab: tabNames[i] });
-    }
-
-    var wanted = [];
-    for (var g = 0; g < groups.length; g++) {
-        var group = groups[g];
-        if (group.items.length <= 1) continue;
-        var roster = EVAL_SECTION_ROSTER[group.grade] || [];
-        if (roster.length) {
-            var byLetter = {}, unknown = [];
-            for (var gi = 0; gi < group.items.length; gi++) {
-                var item = group.items[gi], letter = item.record.officialSectionLetter || evalSectionLetter(group.grade, item.record.section, null);
-                if (letter) byLetter[letter] = item; else unknown.push(item);
-            }
-            var expanded = [];
-            for (var ri = 0; ri < roster.length; ri++) {
-                var expected = String.fromCharCode(65 + ri);
-                expanded.push(byLetter[expected] || { record: { grade: group.grade, subject: group.subject, section: roster[ri], officialSectionLetter: expected }, tab: '', missing: true });
-            }
-            group.items = expanded.concat(unknown);
-        }
-        wanted.push(group);
-    }
-    if (!wanted.length) return null;
+    if (!records.length) return null;
+    var wanted = [{ grade: null, subject: '', subjectKey: 'ALL', items: [] }];
+    for (var i = 0; i < records.length; i++) wanted[0].items.push({ record: records[i], tab: tabNames[i] });
 
     var name = evalSafeTabName('SUMMARY', used);
     var sheet = ss.insertSheet(name, 0);
@@ -1093,8 +1267,7 @@ function evalWriteSummaryTab(ss, spec, records, tabNames, used) {
         var src = null;
         for (var si = 0; si < grp.items.length && !src; si++) if (grp.items[si].tab) src = ss.getSheetByName(grp.items[si].tab);
 
-        var heading = (grp.grade ? 'Grade ' + grp.grade : 'ALL GRADES')
-            + (grp.subject ? '  -  ' + grp.subject : '');
+        var heading = spec.label + ' - COMBINED RESULTS';
         sheet.getRange(row, 1).setValue(heading).setFontWeight('bold').setFontSize(12);
         row += 1;
 
@@ -1102,7 +1275,12 @@ function evalWriteSummaryTab(ss, spec, records, tabNames, used) {
             var block = blocks[b];
 
             var header = [block.title];
-            for (var h = 0; h < cols; h++) { var hi = grp.items[h]; var hc = (Number(grp.grade) === 0 ? 'K' : String(grp.grade)) + (hi.record.officialSectionLetter || evalSectionLetter(grp.grade, hi.record.section, null)); header.push(hi.tab || (hc + ' - ' + evalSubjectAcronym(grp.subject) + ' (NO DATA)')); }
+            for (var h = 0; h < cols; h++) {
+                var hi = grp.items[h];
+                var hc = evalReportSectionCode(hi.record);
+                var headerLabel=hi.tab || (hc + ' - ' + (evalSubjectAcronym(hi.record.subject) || 'SUBJECT') + ' (NO DATA)');
+                header.push(headerLabel+(hi.record.manualK2?' (n='+hi.record.students.length+')':''));
+            }
             header.push('AVERAGE');
             sheet.getRange(row, 1, 1, header.length).setValues([header])
                 .setFontWeight('bold').setBackground('#ffff00');
@@ -1122,7 +1300,11 @@ function evalWriteSummaryTab(ss, spec, records, tabNames, used) {
                     var tab = String(grp.items[c].tab || '').replace(/'/g, "''");
                     line.push(tab ? ("='" + tab + "'!" + avgCol + sheetRow) : '');
                 }
-                line.push('=IFERROR(AVERAGE(B' + row + ':' + evalColLetter(1 + cols) + row + '),"")');
+                if(grp.items[0].record.manualK2){
+                    var weightedTerms=[],totalResponses=0;
+                    for(var wc=0;wc<cols;wc++){var weight=grp.items[wc].record.students.length;totalResponses+=weight;weightedTerms.push(evalColLetter(2+wc)+row+'*'+weight);}
+                    line.push('=IFERROR(('+weightedTerms.join('+')+')/'+totalResponses+',"")');
+                }else line.push('=IFERROR(AVERAGE(B' + row + ':' + evalColLetter(1 + cols) + row + '),"")');
                 formulas.push(line);
                 row += 1;
             }
@@ -1154,8 +1336,619 @@ function evalWriteSummaryTab(ss, spec, records, tabNames, used) {
     return sheet;
 }
 
-function evalWriteWorkbook(templateId, templateKey, records, fileName, outFolder, notes) {
-    var spec = EVAL_TEMPLATES[templateKey];
+
+// ---------------------------------------------------------------------------
+// DOCX teacher-evaluation report, generated beside every workbook.
+// ---------------------------------------------------------------------------
+function evalReportMean(values) {
+    var clean = values.filter(function (v) { return v !== null && v !== undefined && !isNaN(v); });
+    if (!clean.length) return null;
+    return clean.reduce(function (a, b) { return a + b; }, 0) / clean.length;
+}
+
+function evalReportScore(record, criterionIndex) {
+    var vals = [];
+    (record.students || []).forEach(function (student) {
+        var v = student.scores && student.scores[criterionIndex];
+        if (v !== null && v !== undefined && !isNaN(Number(v))) vals.push(Number(v));
+    });
+    return evalReportMean(vals);
+}
+
+function evalReportNumber(value) {
+    return value === null || value === undefined || isNaN(value) ? '' : (Math.round(value * 100) / 100).toFixed(2);
+}
+
+function evalReportSchoolYear() {
+    var configured = prop('EVAL_SCHOOL_YEAR', '');
+    if (configured) return configured;
+    var d = new Date(), y = d.getFullYear(), start = d.getMonth() >= 5 ? y : y - 1;
+    return start + '-' + (start + 1);
+}
+
+function evalReportDateLabel() {
+    var configured = prop('EVAL_EVALUATION_DATE', '');
+    if (configured) return configured;
+    return Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'MMMM yyyy');
+}
+
+function evalReportGradeTag(grade) {
+    grade = Number(grade);
+    if (grade === 0) return 'KINDER';
+    if (grade <= 6) return 'ELEMENTARY';
+    if (grade <= 10) return 'JUNIOR HIGH SCHOOL';
+    return 'SENIOR HIGH SCHOOL';
+}
+
+function evalReportSectionCode(record) {
+    if (record.manualK2) return record.section;
+    var meta = evalOfficialSectionMeta(record.section, record.grade);
+    var letter = record.officialSectionLetter || (meta && meta.letter) || evalSectionLetter(record.grade, record.section, null);
+    var grade = meta ? meta.grade : Number(record.grade);
+    return (grade === 0 ? 'K' : String(grade)) + (letter || '');
+}
+
+function evalReportStyleParagraph(paragraph, opts) {
+    opts = opts || {};
+    if (opts.center) paragraph.setAlignment(DocumentApp.HorizontalAlignment.CENTER);
+    if (opts.right) paragraph.setAlignment(DocumentApp.HorizontalAlignment.RIGHT);
+    paragraph.setSpacingBefore(opts.before == null ? 0 : opts.before);
+    paragraph.setSpacingAfter(opts.after == null ? 0 : opts.after);
+    paragraph.setLineSpacing(opts.line || 1);
+    var text = paragraph.editAsText();
+    text.setFontFamily(opts.font || 'Times New Roman');
+    text.setFontSize(opts.size || 12);
+    if (opts.bold !== undefined) text.setBold(!!opts.bold);
+    if (opts.italic !== undefined) text.setItalic(!!opts.italic);
+    return paragraph;
+}
+
+function evalReportTitleCase(value) {
+    return String(value || '').toLowerCase().replace(/(^|[\s-])([a-z])/g, function (_, lead, letter) {
+        return lead + letter.toUpperCase();
+    });
+}
+
+function evalReportEvaluator(records) {
+    var seen = {}, parts = [];
+    records.forEach(function (record) {
+        var code = evalReportSectionCode(record);
+        if (seen[code]) return;
+        seen[code] = true;
+        var grade = Number(record.grade);
+        parts.push(record.manualK2 ? record.section : ('Grade ' + (grade === 0 ? 'K' : grade) + code.replace(/^\d+/, '')));
+    });
+    return parts.join(', ');
+}
+
+function evalReportAppendMetadata(body, teacher, subject, evaluator, students, responseLabel) {
+    function add(label1, value1, label2, value2) {
+        var p = body.appendParagraph('');
+        p.setSpacingBefore(0).setSpacingAfter(0).setLineSpacing(1);
+        p.appendText(label1).setFontFamily('Times New Roman').setFontSize(12).setBold(true);
+        p.appendText(value1).setFontFamily('Times New Roman').setFontSize(12).setBold(false).setItalic(false);
+        p.appendText('\t\t' + label2).setFontFamily('Times New Roman').setFontSize(12).setBold(true);
+        p.appendText(value2).setFontFamily('Times New Roman').setFontSize(12).setBold(false).setItalic(false);
+    }
+    add('Name of Teacher:  ', teacher, 'Subject Taught: ', subject);
+    add('Evaluator:  ', evaluator, responseLabel||'Number of Students: ', String(students));
+}
+
+function evalReportSubjectLabel(record) {
+    var raw = String(record.subject || '').trim();
+    var shortName = evalSubjectAcronym(raw) || raw || 'SUBJECT';
+    var number = raw.match(/(?:\bGRADE\s*)?(\d{1,2})\b/i);
+    return shortName + (number ? ' ' + Number(number[1]) : '');
+}
+
+function evalReportColumnWidths(columnCount, opts) {
+    opts = opts || {};
+    var total = opts.totalWidth || 468;
+    if (columnCount <= 1) return [total];
+    var numericCount = columnCount - 1;
+    if (opts.compactNumeric) {
+        var compactAverage = opts.averageWidth || 34;
+        var compactSection = opts.numericWidth || 34;
+        // Keep the entire table within the folio page even with many subjects.
+        if (compactAverage + compactSection * Math.max(0, numericCount - 1) > total - 180) {
+            compactAverage = compactSection = (total - 180) / numericCount;
+        }
+        var compactFirst = total - compactAverage - compactSection * Math.max(0, numericCount - 1);
+        var compactWidths = [Math.max(180, compactFirst)];
+        for (var cw = 1; cw < columnCount - 1; cw++) compactWidths.push(compactSection);
+        compactWidths.push(compactAverage);
+        return compactWidths;
+    }
+    var firstRatio = opts.firstRatio || 0.56;
+    if (numericCount > 3) firstRatio = Math.max(0.44, firstRatio - (numericCount - 3) * 0.025);
+    var first = total * firstRatio;
+    var average = opts.averageRatio ? total * opts.averageRatio : (total - first) / numericCount;
+    var section = numericCount > 1 ? (total - first - average) / (numericCount - 1) : average;
+    if (section < 34) {
+        section = 34;
+        first = total - average - section * (numericCount - 1);
+    }
+    var widths = [first];
+    for (var i = 1; i < columnCount - 1; i++) widths.push(section);
+    widths.push(average);
+    return widths;
+}
+
+function evalReportMergeAcross(row, firstCell) {
+    for (var c = row.getNumCells() - 1; c > firstCell; c--) row.getCell(c).merge();
+}
+
+function evalReportCleanMergedCell(cell, fontSize, bold) {
+    // DocumentApp carries one empty paragraph from every merged-away cell.
+    // Remove those paragraphs so the header row does not become excessively tall.
+    for (var i = cell.getNumChildren() - 1; i >= 0; i--) {
+        var child = cell.getChild(i);
+        if (child.getType() === DocumentApp.ElementType.PARAGRAPH && !String(child.asParagraph().getText() || '').trim() && cell.getNumChildren() > 1) {
+            cell.removeChild(child);
+        }
+    }
+    for (var p = 0; p < cell.getNumChildren(); p++) {
+        var element = cell.getChild(p);
+        if (element.getType() !== DocumentApp.ElementType.PARAGRAPH) continue;
+        var paragraph = element.asParagraph();
+        paragraph.setAlignment(DocumentApp.HorizontalAlignment.CENTER).setSpacingBefore(0).setSpacingAfter(0).setLineSpacing(1);
+        paragraph.editAsText().setFontFamily('Times New Roman').setFontSize(fontSize).setBold(!!bold).setItalic(false);
+    }
+}
+
+function evalReportStyleTable(table, headerRows, opts) {
+    opts = opts || {};
+    table.setBorderWidth(opts.borderWidth == null ? 1 : opts.borderWidth);
+    var maxColumns = 0;
+    for (var rr = 0; rr < table.getNumRows(); rr++) maxColumns = Math.max(maxColumns, table.getRow(rr).getNumCells());
+    var widths = evalReportColumnWidths(maxColumns, opts);
+    var headerSize = opts.headerFontSize || 12;
+    var dataSize = opts.dataFontSize || opts.fontSize || 11;
+    for (var r = 0; r < table.getNumRows(); r++) {
+        var row = table.getRow(r);
+        var label = String(row.getCell(0).getText() || '').trim();
+        var upper = label.toUpperCase();
+        var averageRow = /AVERAGE|OVERALL SCORE|GRAND AVERAGE/.test(upper);
+        var categoryRow = /^(CLASSROOM CLEANLINESS|LIFE-ENHANCING CLASSROOM DISCIPLINE|MASTERY OF THE SUBJECT MATTER|TEACHING PERSONALITY)$/.test(upper);
+        for (var c = 0; c < row.getNumCells(); c++) {
+            var cell = row.getCell(c);
+            if (c < widths.length) cell.setWidth(widths[c]);
+            try { cell.setVerticalAlignment(DocumentApp.VerticalAlignment.CENTER); } catch (e) { }
+            var p = cell.getChild(0).asParagraph();
+            p.setSpacingBefore(0).setSpacingAfter(0).setLineSpacing(1);
+            if (r < headerRows || c > 0 || opts.allResultsAreAverages) p.setAlignment(DocumentApp.HorizontalAlignment.CENTER);
+            else if (opts.justifyFirst && !averageRow && !categoryRow) {
+                p.setAlignment(DocumentApp.HorizontalAlignment.JUSTIFY);
+                p.setIndentStart(18);
+            } else p.setAlignment(DocumentApp.HorizontalAlignment.LEFT);
+            var tx = p.editAsText().setFontFamily('Times New Roman').setFontSize(r < headerRows ? headerSize : dataSize).setBold(false).setItalic(false);
+            var numeric = /^-?\d+(?:\.\d+)?$/.test(String(cell.getText() || '').trim());
+            if (r < headerRows || categoryRow) tx.setBold(true);
+            if (c === 0 && averageRow) tx.setBold(true);
+            if (r >= headerRows && numeric && (c > 0 || opts.allResultsAreAverages)) {
+                tx.setItalic(true);
+                tx.setBold(averageRow || c === row.getNumCells() - 1 || opts.allResultsAreAverages);
+            }
+        }
+    }
+    if (opts.mergeTopRight && table.getNumRows()) {
+        evalReportMergeAcross(table.getRow(0), 1);
+        var mergedHeader = table.getRow(0).getCell(1);
+        try { mergedHeader.setVerticalAlignment(DocumentApp.VerticalAlignment.CENTER); } catch (e) { }
+        evalReportCleanMergedCell(mergedHeader, headerSize, true);
+    }
+    (opts.mergeRows || []).forEach(function (rowIndex) {
+        if (rowIndex >= 0 && rowIndex < table.getNumRows()) {
+            evalReportMergeAcross(table.getRow(rowIndex), 1);
+            evalReportCleanMergedCell(table.getRow(rowIndex).getCell(1), dataSize, true);
+        }
+    });
+    return table;
+}
+
+function evalReportStyleSignature(table) {
+    table.setBorderWidth(1);
+    for (var r = 0; r < table.getNumRows(); r++) {
+        var row = table.getRow(r);
+        if (r === 1) row.setMinimumHeight(64);
+        for (var c = 0; c < row.getNumCells(); c++) {
+            var cell = row.getCell(c);
+            cell.setWidth(156);
+            try { cell.setVerticalAlignment(DocumentApp.VerticalAlignment.CENTER); } catch (e) { }
+            var p = cell.getChild(0).asParagraph();
+            p.setSpacingBefore(0).setSpacingAfter(0).setLineSpacing(1).setAlignment(DocumentApp.HorizontalAlignment.LEFT);
+            p.editAsText().setFontFamily('Times New Roman').setFontSize(r === 0 ? 12 : 11).setBold(r !== 1).setItalic(false);
+        }
+    }
+    return table;
+}
+
+/**
+ * DocumentApp removes merged cells but its DOCX exporter omits Word gridSpan.
+ * Repair those spans in the exported OOXML before saving the final report.
+ */
+function evalPatchDocxTableCell(cellXml, span, width) {
+    var additions = '<w:tcW w:w="' + Math.round(width) + '" w:type="dxa"/>';
+    if (span && span > 1) additions += '<w:gridSpan w:val="' + span + '"/>';
+    if (/<w:tcPr\b[^>]*>[\s\S]*?<\/w:tcPr>/.test(cellXml)) {
+        return cellXml.replace(/<w:tcPr\b([^>]*)>([\s\S]*?)<\/w:tcPr>/, function (_, attrs, content) {
+            content = content.replace(/<w:tcW\b[^>]*\/>/g, '').replace(/<w:gridSpan\b[^>]*\/>/g, '');
+            return '<w:tcPr' + attrs + '>' + additions + content + '</w:tcPr>';
+        });
+    }
+    return cellXml.replace(/^(<w:tc\b[^>]*>)/, '$1<w:tcPr>' + additions + '</w:tcPr>');
+}
+
+function evalPatchDocxActionTableXml(xml) {
+    return xml.replace(/<w:tbl\b[\s\S]*?<\/w:tbl>/g, function (tableXml) {
+        if (!/(?:TEACHER|STUDENTS).{0,30}ACTIONS/.test(tableXml) || tableXml.indexOf('GRADE/S') < 0) return tableXml;
+        var grid = [], gridBlock = tableXml.match(/<w:tblGrid\b[^>]*>([\s\S]*?)(?:<w:tblGridChange\b|<\/w:tblGrid>)/);
+        if (!gridBlock) return tableXml;
+        var gridRe = /<w:gridCol\b[^>]*w:w="([0-9.]+)"[^>]*\/>/g, match;
+        while ((match = gridRe.exec(gridBlock[1]))) grid.push(Number(match[1]));
+        if (grid.length < 3) return tableXml;
+        var rightWidth = 0;
+        for (var g = 1; g < grid.length; g++) rightWidth += grid[g];
+        return tableXml.replace(/<w:tr\b[\s\S]*?<\/w:tr>/g, function (rowXml) {
+            var cells = rowXml.match(/<w:tc\b[\s\S]*?<\/w:tc>/g) || [];
+            if (cells.length !== 2) return rowXml;
+            var first = evalPatchDocxTableCell(cells[0], 1, grid[0]);
+            var second = evalPatchDocxTableCell(cells[1], grid.length - 1, rightWidth);
+            return rowXml.replace(cells[0], first).replace(cells[1], second);
+        });
+    });
+}
+
+function evalPatchDocxBlob(blob, reportName) {
+    // Utilities.unzip accepts ZIP bytes only when the input Blob explicitly
+    // uses application/zip, even though DOCX files are ZIP containers.
+    var zipInput = Utilities.newBlob(blob.getBytes(), 'application/zip', reportName + '.zip');
+    var files = Utilities.unzip(zipInput), patched = false;
+    for (var i = 0; i < files.length; i++) {
+        var entryName = String(files[i].getName() || '').replace(/^\/+/, '');
+        if (entryName === 'word/document.xml' || /(^|\/)document\.xml$/.test(entryName)) {
+            var originalXml = files[i].getDataAsString('UTF-8');
+            var updatedXml = evalPatchDocxActionTableXml(originalXml);
+            if (updatedXml === originalXml) throw new Error('The exported report tables could not be finalized.');
+            files[i] = Utilities.newBlob(updatedXml, 'application/xml', files[i].getName());
+            patched = true;
+            break;
+        }
+    }
+    if (!patched) throw new Error('The DOCX package has no editable Word document XML.');
+    // A Blob returned by Utilities.zip must keep application/zip and rejects
+    // setContentType(). Copy its bytes into a separate DOCX-typed Blob instead.
+    var zipOutput = Utilities.zip(files, reportName + '.zip');
+    return Utilities.newBlob(
+        zipOutput.getBytes(),
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        reportName
+    );
+}
+
+function evalExportGoogleDocAsDocx(fileId, reportName) {
+    var mime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    var url = 'https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(fileId) + '/export?mimeType=' + encodeURIComponent(mime);
+    var lastError = '';
+    for (var attempt = 0; attempt < 3; attempt++) {
+        if (attempt) Utilities.sleep(700 * attempt);
+        var response = UrlFetchApp.fetch(url, {
+            method: 'get',
+            headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() },
+            muteHttpExceptions: true
+        });
+        var code = response.getResponseCode();
+        if (code >= 200 && code < 300) return response.getBlob().setName(reportName);
+        lastError = 'HTTP ' + code + ': ' + response.getContentText().substring(0, 300);
+    }
+    throw new Error('Google Drive could not export the report as DOCX. ' + lastError);
+}
+
+function evalReportMergedCommentItems(records) {
+    var map = {}, order = [];
+    records.forEach(function (record) {
+        (record.commentGroups || []).forEach(function (group) {
+            (group.lines || []).forEach(function (raw) {
+                var line = String(raw || '').replace(/\s+/g, ' ').trim();
+                if (!line) return;
+                var count = 1, match = line.match(/\s+\((\d+)\)$/);
+                if (match) { count = Number(match[1]); line = line.slice(0, match.index).trim(); }
+                var key = line.toLowerCase();
+                if (!map[key]) { map[key] = { text: line, count: 0 }; order.push(key); }
+                map[key].count += count;
+            });
+        });
+    });
+    return order.map(function (key) {
+        var item = map[key];
+        return item.text + (item.count > 1 ? ' (' + item.count + ')' : '');
+    });
+}
+
+function evalAppendCommentColumns(body, items, fontSize) {
+    if (!items.length) return;
+    items.forEach(function (item) {
+        var li = body.appendListItem(item);
+        li.setGlyphType(DocumentApp.GlyphType.BULLET);
+        li.setSpacingBefore(0).setSpacingAfter(0).setLineSpacing(1);
+        li.editAsText().setFontFamily('Times New Roman').setFontSize(fontSize).setBold(false).setItalic(false);
+    });
+    body.appendParagraph('').setSpacingBefore(0).setSpacingAfter(0);
+}
+
+function evalReportWorkbookOrderedCommentItems(records) {
+    var ordered = evalReportMergedCommentItems(records);
+    ordered.sort(function (a, b) {
+        var aText = a.replace(/\s+\(\d+\)$/, '');
+        var bText = b.replace(/\s+\(\d+\)$/, '');
+        if (aText.length !== bText.length) return aText.length - bText.length;
+        return aText.toLowerCase() < bText.toLowerCase() ? -1 : (aText.toLowerCase() > bText.toLowerCase() ? 1 : 0);
+    });
+    return ordered;
+}
+
+function evalAppendReportComments(body, records, grade) {
+    var allItems = Number(grade) <= 10 ? evalReportWorkbookOrderedCommentItems(records) : evalReportMergedCommentItems(records);
+    if (!allItems.length) return;
+    var size = Number(grade) >= 11 ? 10 : 12;
+    evalReportStyleParagraph(body.appendParagraph('My teacher is…'), { bold: true, size: size });
+    var subjectOrder = [], subjectMap = {};
+    records.forEach(function (record) {
+        var key = (evalSubjectAcronym(record.subject) || evalSignatureText(record.subject) || 'SUBJECT').toLowerCase();
+        if (!subjectMap[key]) { subjectMap[key] = { title: record.subject || evalSubjectAcronym(record.subject) || 'Subject', records: [] }; subjectOrder.push(key); }
+        subjectMap[key].records.push(record);
+    });
+    if (Number(grade) >= 11 && subjectOrder.length > 1) {
+        subjectOrder.forEach(function (key) {
+            evalReportStyleParagraph(body.appendParagraph(subjectMap[key].title), { bold: true, size: size });
+            evalAppendCommentColumns(body, evalReportWorkbookOrderedCommentItems(subjectMap[key].records), size);
+        });
+    } else {
+        evalAppendCommentColumns(body, allItems, size);
+    }
+}
+
+function evalReportCategorySpec(spec) {
+    if (spec.label === 'KINDER-G2') return [
+        { title: 'CLASSROOM CLEANLINESS', start: 0, end: 1 },
+        { title: 'LIFE-ENHANCING CLASSROOM DISCIPLINE', start: 1, end: 5 },
+        { title: 'MASTERY OF THE SUBJECT MATTER', start: 5, end: 10 },
+        { title: 'TEACHING PERSONALITY', start: 10, end: 13 }
+    ];
+    if (spec.label === 'G3-G4') return [
+        { title: 'CLASSROOM CLEANLINESS', start: 0, end: 1 },
+        { title: 'LIFE-ENHANCING CLASSROOM DISCIPLINE', start: 1, end: 5 },
+        { title: 'MASTERY OF THE SUBJECT MATTER', start: 5, end: 10 },
+        { title: 'TEACHING PERSONALITY', start: 10, end: 14 }
+    ];
+    return null;
+}
+
+function evalBuildDocxReport(ss, spec, group, outFolder, baseName, criterionLabels) {
+    var records = group.items.map(function (it) { return it.record; });
+    var teacher = records[0].teacher || 'Teacher';
+    var grade = Number(records[0].grade || 0);
+    var tagGrade = spec && spec.label === 'JUNIOR HIGH SCHOOL' ? 10 : (spec && spec.label === 'SENIOR HIGH SCHOOL' ? 12 : grade);
+    var schoolYear = records[0].manualK2 ? records[0].schoolYear : evalReportSchoolYear();
+    var subjectOrder = [], subjectSeen = {};
+    records.forEach(function (record) {
+        var display = String(record.subject || '').trim();
+        var key = (evalSubjectAcronym(display) || evalSignatureText(display) || display).toLowerCase();
+        if (!subjectSeen[key]) { subjectSeen[key] = true; subjectOrder.push(display || key.toUpperCase()); }
+    });
+    var subject = subjectOrder.join(' & ');
+    var evaluator = evalReportEvaluator(records);
+    var subjectSlug = subjectOrder.map(function (x) { return evalSubjectAcronym(x) || evalSlug(x); }).join('-') || 'SUBJECT';
+    var studentsSeen = {}, students = 0;
+    records.forEach(function (record) {
+        var sectionKey = record.manualK2 ? record.section : evalReportSectionCode(record);
+        (record.students || []).forEach(function (student, index) {
+            var studentKey = String(student.name || '').replace(/\s+/g, ' ').trim().toLowerCase() || ('#' + index);
+            var key = record.manualK2 ? String(record.source || '')+'|'+record.subject+'|'+sectionKey+'|'+index : sectionKey + '|' + studentKey;
+            if (!studentsSeen[key]) { studentsSeen[key] = true; students++; }
+        });
+    });
+    if(records[0].manualK2)students=records.reduce(function(total,record){return total+(record.students||[]).length;},0);
+    var gradeFileTag = grade === 0 ? 'K' : String(grade);
+    var reportBase = records[0].reportBaseName || (evalSlug(teacher) + '-' + subjectSlug + '-' + gradeFileTag + '-EVAL-' + schoolYear);
+    var reportName = reportBase + '.docx';
+    var legacyPrefix = evalSlug(teacher) + '-';
+    var legacySuffix = '-' + gradeFileTag + '-EVAL-' + schoolYear + '.docx';
+    var old = outFolder.getFiles();
+    while (old.hasNext()) {
+        var oldFile = old.next(), oldName = oldFile.getName();
+        if (records[0].manualK2 ? oldName === reportName : (oldName.indexOf(legacyPrefix) === 0 && oldName.slice(-legacySuffix.length) === legacySuffix)) oldFile.setTrashed(true);
+        if (/-SOURCE$/i.test(oldName)) oldFile.setTrashed(true);
+    }
+
+    var doc = DocumentApp.create(reportBase + '-SOURCE');
+    var body = doc.getBody();
+    body.setPageWidth(612).setPageHeight(936); // Folio: 8.5 × 13 inches
+    body.setMarginTop(72).setMarginBottom(72).setMarginLeft(72).setMarginRight(72);
+    evalReportStyleParagraph(body.appendParagraph('GUIDANCE & COUNSELING CENTER'), { center: true, bold: true, size: 12 });
+    evalReportStyleParagraph(body.appendParagraph('STELLA MARIS COLLEGE'), { center: true, bold: true, size: 12 });
+    evalReportStyleParagraph(body.appendParagraph('SCHOOL YEAR ' + schoolYear), { center: true, bold: true, size: 12 });
+    evalReportStyleParagraph(body.appendParagraph('Date of Evaluation: ' + evalReportDateLabel()), { center: true, bold: true, size: 12 });
+    body.appendParagraph('').setSpacingAfter(0);
+    evalReportStyleParagraph(body.appendParagraph('SUMMARY OF STUDENT EVALUATION TO CLASSROOM TEACHER'), { center: true, bold: true, size: 12 });
+    evalReportStyleParagraph(body.appendParagraph('(' + (records[0].manualK2 ? 'KINDER – GRADE 2' : evalReportGradeTag(tagGrade)) + ')'), { center: true, bold: true, size: 12 });
+    body.appendParagraph('').setSpacingAfter(0);
+    evalReportAppendMetadata(body, teacher, subject, evaluator, students,records[0].manualK2?'Number of Responses: ':null);
+    if (records[0].manualK2) {
+        var classLine=body.appendParagraph('');
+        evalReportStyleParagraph(classLine,{size:12});
+        classLine.appendText('Grade/s & Section/s:  ').setBold(true);
+        classLine.appendText(evaluator).setBold(false);
+    }
+    body.appendParagraph('').setSpacingAfter(0);
+
+    var blockTotals = [];
+    var categories = evalReportCategorySpec(spec);
+    function sectionHeader(record) {
+        var prefix = grade <= 6 ? 'GS ' : (grade <= 10 ? 'JHS ' : 'SHS ');
+        return prefix + evalReportSectionCode(record) + '\n' + evalReportSubjectLabel(record);
+    }
+    function sectionName(record) {
+        if (record.manualK2) return record.section + '\n' + (evalSubjectAcronym(record.subject) || record.subject)+'\nn='+record.students.length;
+        var name = record.officialSectionName || record.section || evalReportSectionCode(record);
+        return String(name).replace(/^CLASS ADVISER\s*-\s*/i, '').replace(/^GRADE\s*\d+\s*[-–:]?\s*/i, '').trim().toUpperCase();
+    }
+    function actionRows(title) {
+        var top = [title, 'GRADE/S & SECTION/S\nSUBJECT'];
+        while (top.length < records.length + 2) top.push('');
+        return [top, [''].concat(records.map(sectionHeader)).concat(['AVE'])];
+    }
+    function tableOptions(extra) {
+        var opts = { mergeTopRight: true, headerFontSize: 12, dataFontSize: 11, totalWidth: 432, compactNumeric: true, numericWidth: 34, averageWidth: 34, firstRatio: grade <= 2 ? 0.61 : (grade <= 6 ? 0.53 : (grade <= 10 ? 0.61 : 0.55)), justifyFirst: grade >= 7 && grade <= 10 };
+        if (grade >= 5 && grade <= 6) opts.averageRatio = 0.12;
+        for (var k in (extra || {})) opts[k] = extra[k];
+        return opts;
+    }
+
+    if (categories && spec.label === 'KINDER-G2') {
+        var kTop = ['TEACHER’S ACTIONS', 'GRADE/S & SECTION/S\nSUBJECT'];
+        while (kTop.length < records.length + 2) kTop.push('');
+        var kRows = [kTop];
+        var kAll = records.map(function () { return []; });
+        var mergeRows = [];
+        categories.forEach(function (category, ci) {
+            if (ci === 0) kRows.push([category.title].concat(records.map(sectionName)).concat(['TOTAL AVE']));
+            else { mergeRows.push(kRows.length); kRows.push([category.title].concat(records.map(function () { return ''; })).concat([''])); }
+            var perCategory = records.map(function () { return []; });
+            for (var qi = category.start; qi < category.end; qi++) {
+                var vals = records.map(function (rec, ri) { var v = evalReportScore(rec, qi); perCategory[ri].push(v); kAll[ri].push(v); return v; });
+                kRows.push([(criterionLabels[qi] || ('Item ' + (qi + 1)))].concat(vals.map(evalReportNumber)).concat([evalReportNumber((records[0].manualK2?evalK2WeightedMean(vals,records):evalReportMean(vals)))]));
+            }
+            var avgs = perCategory.map(evalReportMean);
+            kRows.push(['AVERAGE'].concat(avgs.map(evalReportNumber)).concat([evalReportNumber((records[0].manualK2?evalK2WeightedMean(avgs,records):evalReportMean(avgs)))]));
+        });
+        var kOverall = kAll.map(evalReportMean);
+        kRows.push(['OVERALL AVERAGE'].concat(kOverall.map(evalReportNumber)).concat([evalReportNumber((records[0].manualK2?evalK2WeightedMean(kOverall,records):evalReportMean(kOverall)))]));
+        blockTotals.push((records[0].manualK2?evalK2WeightedMean(kOverall,records):evalReportMean(kOverall)));
+        var kt = body.appendTable(kRows);
+        evalReportStyleTable(kt, 1, tableOptions({ mergeTopRight: true, mergeRows: mergeRows }));
+        body.appendParagraph('').setSpacingAfter(0);
+        evalAppendReportComments(body, records, grade);
+    } else if (categories) {
+        var gAll = records.map(function () { return []; });
+        categories.forEach(function (category, ci) {
+            var rows = [];
+            if (ci === 0) {
+                var top = ['TEACHER’S ACTIONS', 'GRADE/S & SECTION/S\nSUBJECT'];
+                while (top.length < records.length + 2) top.push('');
+                rows.push(top);
+            }
+            rows.push([category.title].concat(records.map(sectionHeader)).concat(['TOTAL AVE']));
+            var perCategory = records.map(function () { return []; });
+            for (var qi = category.start; qi < category.end; qi++) {
+                var vals = records.map(function (rec, ri) { var v = evalReportScore(rec, qi); perCategory[ri].push(v); gAll[ri].push(v); return v; });
+                rows.push([(criterionLabels[qi] || ('Item ' + (qi + 1)))].concat(vals.map(evalReportNumber)).concat([evalReportNumber(evalReportMean(vals))]));
+            }
+            var avgs = perCategory.map(evalReportMean);
+            rows.push(['AVERAGE'].concat(avgs.map(evalReportNumber)).concat([evalReportNumber(evalReportMean(avgs))]));
+            if (ci === categories.length - 1) {
+                var overall = gAll.map(evalReportMean);
+                rows.push(['OVERALL AVERAGE'].concat(overall.map(evalReportNumber)).concat([evalReportNumber(evalReportMean(overall))]));
+                blockTotals.push(evalReportMean(overall));
+            }
+            var gt = body.appendTable(rows);
+            evalReportStyleTable(gt, ci === 0 ? 2 : 1, tableOptions({ mergeTopRight: ci === 0 }));
+            body.appendParagraph('').setSpacingAfter(0);
+        });
+        evalAppendReportComments(body, records, grade);
+    } else {
+        var tableBlocks = [
+            { title: 'TEACHER’S ACTIONS', start: 0, end: 8 },
+            { title: 'STUDENTS’ ACTIONS', start: 8, end: 16 }
+        ];
+        function renderActionTable(block) {
+            var rows = actionRows(block.title);
+            var perSection = records.map(function () { return []; });
+            for (var qi = block.start; qi < block.end; qi++) {
+                var vals = records.map(function (rec, ri) { var v = evalReportScore(rec, qi); perSection[ri].push(v); return v; });
+                rows.push([(criterionLabels[qi] || ('Item ' + (qi + 1)))].concat(vals.map(evalReportNumber)).concat([evalReportNumber(evalReportMean(vals))]));
+            }
+            var avgs = perSection.map(evalReportMean);
+            rows.push(['OVERALL AVERAGE'].concat(avgs.map(evalReportNumber)).concat([evalReportNumber(evalReportMean(avgs))]));
+            blockTotals.push(evalReportMean(avgs));
+            evalReportStyleTable(body.appendTable(rows), 2, tableOptions());
+            body.appendParagraph('').setSpacingAfter(0);
+        }
+        renderActionTable(tableBlocks[0]);
+        evalAppendReportComments(body, records, grade);
+        body.appendPageBreak();
+        evalReportStyleParagraph(body.appendParagraph('SUMMARY OF STUDENT SELF-EVALUATION OF LEARNING IN THE CLASS'), { center: true, bold: true, size: 12 });
+        evalReportStyleParagraph(body.appendParagraph('(' + evalReportGradeTag(tagGrade) + ')'), { center: true, bold: true, size: 12 });
+        evalReportStyleParagraph(body.appendParagraph('Date of Evaluation: ' + evalReportDateLabel()), { center: true, bold: true, size: 12 });
+        body.appendParagraph('').setSpacingAfter(0);
+        evalReportAppendMetadata(body, teacher, subject, evaluator, students);
+        body.appendParagraph('').setSpacingAfter(0);
+        renderActionTable(tableBlocks[1]);
+        var grand = evalReportMean(blockTotals);
+        evalReportStyleTable(body.appendTable([
+            ['TEACHER’S ACTIONS', 'STUDENT LEARNING ACTIONS', 'GRAND AVERAGE'],
+            [evalReportNumber(blockTotals[0]), evalReportNumber(blockTotals[1]), evalReportNumber(grand)]
+        ]), 1, { firstRatio: 0.34, averageRatio: 0.33, headerFontSize: 12, dataFontSize: 11, allResultsAreAverages: true });
+        body.appendParagraph('').setSpacingAfter(0);
+    }
+
+    var administered = prop('EVAL_ADMINISTERED_BY', 'Guidance Team');
+    var collated = 'Name';
+    var sign = body.appendTable([
+        ['Administered by:', 'Collated by:', 'Checked by:'],
+        ['', '', ''],
+        [administered, collated, 'Name']
+    ]);
+    evalReportStyleSignature(sign);
+
+    doc.saveAndClose();
+    var source = DriveApp.getFileById(doc.getId());
+    source.setName(reportBase + '-SOURCE');
+    try { source.moveTo(outFolder); } catch (moveErr) { }
+    var out;
+    try {
+        var blob = evalPatchDocxBlob(evalExportGoogleDocAsDocx(source.getId(), reportName), reportName);
+        out = outFolder.createFile(blob);
+    } finally {
+        try { source.setTrashed(true); } catch (cleanupErr) { }
+    }
+    return { name: reportName, id: out.getId(), url: out.getUrl(), downloadUrl: 'https://drive.google.com/uc?export=download&id=' + out.getId(), grade: grade, subject: subject, sections: records.map(evalReportSectionCode), students: students };
+}
+
+function evalWriteDocxReports(ss, spec, records, tabs, outFolder, baseName, notes) {
+    var labels = [];
+    var firstSheet = tabs.length ? ss.getSheetByName(tabs[0]) : null;
+    for (var i = 0; i < spec.rows.length; i++) {
+        var label = '';
+        try { if (firstSheet) label = String(firstSheet.getRange(spec.rows[i], 1).getValue() || ''); } catch (e) { }
+        labels.push(label || ('Item ' + (i + 1)));
+    }
+    // One DOCX report per template build, even when it contains multiple grades.
+    var groups = [{ grade: null, items: [] }];
+    records.forEach(function (record, ri) {
+        groups[0].items.push({ record: record, tab: tabs[ri] || '' });
+    });
+    var reports = [];
+    groups.forEach(function (group) {
+        group.items.sort(function (a, b) {
+            if (a.record.manualK2 && b.record.manualK2) return a.record.grade - b.record.grade || a.record.section.localeCompare(b.record.section) || a.record.subject.localeCompare(b.record.subject);
+            var al = a.record.officialSectionLetter || evalSectionLetter(a.record.grade, a.record.section, null);
+            var bl = b.record.officialSectionLetter || evalSectionLetter(b.record.grade, b.record.section, null);
+            if (al !== bl) return al < bl ? -1 : 1;
+            var as = evalSubjectAcronym(a.record.subject) || a.record.subject || '';
+            var bs = evalSubjectAcronym(b.record.subject) || b.record.subject || '';
+            return as < bs ? -1 : (as > bs ? 1 : 0);
+        });
+        try { reports.push(evalBuildDocxReport(ss, spec, group, outFolder, baseName, labels)); }
+        catch (err) { notes.push('DOCX report could not be created: ' + (err && err.message ? err.message : err)); }
+    });
+    return reports;
+}
+
+function evalWriteWorkbook(templateId, templateKey, records, fileName, outFolder, notes, options) {
+    // Clone geometry: expanded manual batches must not change other builds.
+    var spec = JSON.parse(JSON.stringify(EVAL_TEMPLATES[templateKey]));
+    options = options || {};
 
     // Replace any previous build with the same name so re-runs stay clean.
     var dupes = outFolder.getFilesByName(fileName);
@@ -1169,6 +1962,25 @@ function evalWriteWorkbook(templateId, templateKey, records, fileName, outFolder
         throw httpError('The template workbook has no sheet named "' + spec.sheetName + '". Check EVAL_TEMPLATE_ID.', 'CONFIG');
     }
 
+    if (options.expandStudentColumns) {
+        var required = records.reduce(function (max, r) { return Math.max(max, r.students.length); }, 0);
+        var oldCapacity = spec.lastCol - spec.firstCol + 1;
+        if (required > oldCapacity) {
+            var extra = required - oldCapacity, oldLast = spec.lastCol;
+            master.insertColumnsBefore(oldLast + 1, extra);
+            for (var nc = oldLast + 1; nc <= oldLast + extra; nc++) {
+                master.getRange(6, oldLast, master.getMaxRows() - 5, 1).copyTo(master.getRange(6, nc, master.getMaxRows() - 5, 1));
+                master.setColumnWidth(nc, master.getColumnWidth(oldLast));
+            }
+            spec.lastCol += extra;
+            var studentHeaders = [];
+            for (var sc = 1; sc <= required; sc++) studentHeaders.push('S' + sc);
+            master.getRange(6, spec.firstCol, 1, required).setValues([studentHeaders]);
+            spec.rows.forEach(function (row) {
+                master.getRange(row, spec.lastCol + 1).setFormula('=IFERROR(AVERAGE(' + evalColLetter(spec.firstCol) + row + ':' + evalColLetter(spec.lastCol) + row + '),"")');
+            });
+        }
+    }
     var used = {}, tabs = [], responses = 0;
     var capacity = spec.lastCol - spec.firstCol + 1;
 
@@ -1191,6 +2003,7 @@ function evalWriteWorkbook(templateId, templateKey, records, fileName, outFolder
     evalWriteSummaryTab(ss, spec, records, tabs, used);
 
     evalWriteCommentsTab(ss, records, used);
+    if(records[0] && records[0].manualK2)evalWriteK2ResponseCounts(ss,records,used);
 
     // Drop the unused template tabs, keeping only what we filled in.
     var all = ss.getSheets();
@@ -1204,6 +2017,7 @@ function evalWriteWorkbook(templateId, templateKey, records, fileName, outFolder
     }
 
     SpreadsheetApp.flush();
+    var docxFiles = evalWriteDocxReports(ss, spec, records, tabs, outFolder, fileName, notes);
 
     return {
         name: fileName,
@@ -1211,7 +2025,8 @@ function evalWriteWorkbook(templateId, templateKey, records, fileName, outFolder
         url: ss.getUrl(),
         xlsxUrl: 'https://docs.google.com/spreadsheets/d/' + copy.getId() + '/export?format=xlsx',
         tabs: tabs,
-        responses: responses
+        responses: responses,
+        docxFiles: docxFiles
     };
 }
 
@@ -1260,7 +2075,32 @@ function evalFillSheet(sheet, spec, record, notes) {
     if (unused > 0) sheet.hideColumns(spec.firstCol + students.length, unused);
 }
 
-/** COMMENTS SUMMARY tab, in the required arrangement. */
+function evalWorkbookCommentGroups(records) {
+    var repeated = [], shortComments = [], longComments = [];
+    evalReportMergedCommentItems(records).forEach(function (line) {
+        var countMatch = line.match(/\s+\((\d+)\)$/);
+        if (countMatch && Number(countMatch[1]) > 1) repeated.push(line);
+        else if (line.length <= 80) shortComments.push(line);
+        else longComments.push(line);
+    });
+    repeated.sort(function (a, b) {
+        var aText = a.replace(/\s+\(\d+\)$/, '');
+        var bText = b.replace(/\s+\(\d+\)$/, '');
+        if (aText.length !== bText.length) return aText.length - bText.length;
+        return aText.toLowerCase() < bText.toLowerCase() ? -1 : (aText.toLowerCase() > bText.toLowerCase() ? 1 : 0);
+    });
+    return [
+        { title: 'REPEATED', items: repeated },
+        { title: 'SHORT', items: shortComments },
+        { title: 'LONG', items: longComments }
+    ];
+}
+
+/**
+ * COMMENTS SUMMARY tab.
+ * Kinder through Grade 10 share one deduplicated Repeated/Short/Long summary.
+ * Grades 11–12 keep their existing section/subject separation.
+ */
 function evalWriteCommentsTab(ss, records, used) {
     var name = evalSafeTabName('COMMENTS SUMMARY', used);
     var sheet = ss.insertSheet(name);
@@ -1270,6 +2110,8 @@ function evalWriteCommentsTab(ss, records, used) {
     bold.push(out.length);
     out.push(['']);
 
+    // Workbook-only view: restore the original section-by-section summary.
+    // This does not change the separately generated DOCX comment output.
     for (var i = 0; i < records.length; i++) {
         var record = records[i];
         out.push([record.section + (record.subject ? '  -  ' + record.subject : '')]);
@@ -1488,7 +2330,13 @@ function evalTableFromFormTarget(target, label) {
             return (v instanceof Array) ? v.join(', ') : String(v);
         });
     });
-    return { name: label, headers: headers, rows: rows };
+    return {
+        name: label,
+        formTitle: String(form.getTitle() || label),
+        formDescription: String(form.getDescription() || ''),
+        headers: headers,
+        rows: rows
+    };
 }
 
 /**
@@ -2140,4 +2988,17 @@ function testEvalWiring() {
     var text = out.join('\n');
     Logger.log(text);
     return text;
+}
+
+function evalK2WeightedMean(values,records) {
+    var sum=0,count=0;
+    values.forEach(function(value,i){if(value!==null && value!==undefined && !isNaN(Number(value))){var weight=(records[i].students||[]).length;sum+=Number(value)*weight;count+=weight;}});
+    return count?sum/count:null;
+}
+function evalWriteK2ResponseCounts(ss,records,used) {
+    var sheet=ss.insertSheet(evalSafeTabName('RESPONSE COUNTS',used)),out=[['GRADE & SECTION','SUBJECT','RESPONSES','SAVED BATCHES']];
+    var total=0;
+    records.forEach(function(record){var count=record.students.length;total+=count;out.push([record.section,record.subject,count,(record.sourceBatchIds||[]).length]);});
+    out.push(['TOTAL','',total,'']);
+    sheet.getRange(1,1,out.length,4).setValues(out);sheet.getRange(1,1,1,4).setFontWeight('bold');sheet.getRange(out.length,1,1,4).setFontWeight('bold');sheet.setColumnWidth(1,280);sheet.setColumnWidth(2,180);sheet.setFrozenRows(1);
 }

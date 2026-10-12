@@ -7,6 +7,8 @@ SMC.evalexport = (function () {
 
     var busy = false;
 
+
+
     function esc(s) {
         return String(s === null || s === undefined ? '' : s)
             .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -28,7 +30,7 @@ SMC.evalexport = (function () {
           '</div>' +
 
           '<ol class="ex-steps">' +
-            '<li><b>Pick a teacher folder.</b> Use the dropdown on the left. ' +
+            '<li><b>Pick a teacher and evaluation level.</b> Use the two dropdowns on the left. ' +
               'Start with one teacher rather than <i>All teacher folders</i> &mdash; ' +
               'the whole folder holds hundreds of forms and can run past the time limit.</li>' +
             '<li><b>Click Preview.</b> This reads the forms and shows what it found ' +
@@ -111,9 +113,9 @@ SMC.evalexport = (function () {
               '<div class="ex-saved-title">Generated Evaluations</div>' +
               '<div class="ex-saved-sub">' +
                 (total
-                  ? total + ' workbook' + (total === 1 ? '' : 's') + ' already built across ' +
+                  ? total + ' generated file' + (total === 1 ? '' : 's') + ' already built across ' +
                     teachers.length + ' teacher folder' + (teachers.length === 1 ? '' : 's')
-                  : 'No workbooks here yet. Build one and it will appear in this list.') +
+                  : 'No generated files here yet. Build evaluations and they will appear in this list.') +
                 (res.outputFolderUrl
                   ? ' &middot; <a href="' + esc(res.outputFolderUrl) + '" target="_blank" rel="noopener">Open the Drive folder</a>'
                   : '') +
@@ -126,9 +128,11 @@ SMC.evalexport = (function () {
             return '<div class="ex-saved-file">' +
                 '<a href="' + esc(f.url) + '" target="_blank" rel="noopener">' + esc(f.name) + '</a>' +
                 (f.updated ? '<span class="ex-saved-when">' + esc(f.updated) + '</span>' : '') +
-                (f.id ? '<button class="ex-saved-dl ex-prev-btn" type="button" data-id="' + esc(f.id) +
+                (f.id && f.kind !== 'docx' ? '<button class="ex-saved-dl ex-prev-btn" type="button" data-id="' + esc(f.id) +
                         '" data-name="' + esc(f.name) + '">Preview</button>' : '') +
+                (f.kind === 'docx' && f.url ? '<a class="ex-saved-dl" target="_blank" rel="noopener" href="' + esc(f.url) + '">Preview Word</a>' : '') +
                 (f.xlsxUrl ? '<a class="ex-saved-dl" href="' + esc(f.xlsxUrl) + '">Excel</a>' : '') +
+                (f.downloadUrl ? '<a class="ex-saved-dl" href="' + esc(f.downloadUrl) + '">Download Word</a>' : '') +
               '</div>';
         }
 
@@ -136,7 +140,7 @@ SMC.evalexport = (function () {
             var files = t.files || [];
             h += '<details class="ex-saved-group">' +
                 '<summary class="ex-saved-teacher"><span class="ex-saved-teacher-name">' + esc(t.teacher) + '</span>' +
-                  '<span class="ex-saved-count">' + files.length + ' workbook' + (files.length === 1 ? '' : 's') + '</span></summary>' +
+                  '<span class="ex-saved-count">' + files.length + ' file' + (files.length === 1 ? '' : 's') + '</span></summary>' +
                 '<div class="ex-saved-files">' +
                   (t.url ? '<div class="ex-saved-folder"><a href="' + esc(t.url) + '" target="_blank" rel="noopener">Open teacher folder in Drive</a></div>' : '');
             files.forEach(function (f) { h += fileRow(f); });
@@ -236,6 +240,15 @@ SMC.evalexport = (function () {
             '</div>' +
             '<div class="ex-row">' +
             '<select id="exBatch" class="ex-select"><option value="">All teacher folders</option></select>' +
+            '<select id="exLevel" class="ex-select" aria-label="Evaluation level">' +
+              '<option value="all">All evaluation levels</option>' +
+              '<option value="elementary">Elementary (Kinder–Grade 6)</option>' +
+              '<option value="kinderg2">Kinder–Grade 2</option>' +
+              '<option value="g3g4">Grades 3–4</option>' +
+              '<option value="g5g6">Grades 5–6</option>' +
+              '<option value="jhs">Junior High School</option>' +
+              '<option value="shs">Senior High School</option>' +
+            '</select>' +
             '<button id="exHelpBtn" class="ex-btn ex-btn-ghost" type="button">How to use</button>' +
             '<button id="exDiag" class="ex-btn ex-btn-ghost" type="button">Diagnose</button>' +
             '<button id="exPreview" class="ex-btn ex-btn-ghost" type="button">Preview</button>' +
@@ -253,9 +266,11 @@ SMC.evalexport = (function () {
         var build = document.getElementById('exBuild');
         var prev = document.getElementById('exPreview');
         var diag = document.getElementById('exDiag');
+        var level = document.getElementById('exLevel');
         if (build) { build.disabled = on; build.textContent = on ? (label || 'Working...') : 'Build workbooks'; }
         if (prev) prev.disabled = on;
         if (diag) diag.disabled = on;
+        if (level) level.disabled = on;
     }
 
     function status(html, kind) {
@@ -320,7 +335,8 @@ SMC.evalexport = (function () {
                     '<td class="ex-num">' + (f.responses || 0) + '</td>' +
                     '<td>' + (f.url
                         ? '<a class="ex-link" target="_blank" rel="noopener" href="' + esc(f.url) + '">Open</a>' +
-                          ' &middot; <a class="ex-link" href="' + esc(f.xlsxUrl) + '">Excel</a>'
+                          ' &middot; <a class="ex-link" href="' + esc(f.xlsxUrl) + '">Excel</a>' +
+                          ((f.docxFiles || []).map(function (d) { return ' &middot; <a class="ex-link" target="_blank" rel="noopener" href="' + esc(d.url) + '">Preview Word</a> &middot; <a class="ex-link" href="' + esc(d.downloadUrl || d.url) + '">Download Word</a>'; }).join(''))
                         : '<span class="ex-muted">preview</span>') + '</td>' +
                     '</tr>';
             });
@@ -350,6 +366,8 @@ SMC.evalexport = (function () {
         var sel = document.getElementById('exBatch');
         var payload = { dryRun: !!dryRun };
         if (sel && sel.value) payload.folderId = sel.value;
+        var level = document.getElementById('exLevel');
+        payload.level = level && level.value ? level.value : 'all';
 
         setBusy(true, dryRun ? 'Checking...' : 'Building...');
         status(dryRun
@@ -362,12 +380,12 @@ SMC.evalexport = (function () {
             var left = (res && res.remaining) || [];
             status((dryRun
                 ? 'Preview only. ' + n + ' file(s) would be created.'
-                : n + ' workbook(s) created.') +
+                : n + ' workbook(s) and their Word report(s) created.') +
                 (left.length ? ' <b>' + left.length + ' teacher folder(s) still to do</b> - ' +
                     'pick them one at a time from the dropdown.' : ''),
                 left.length ? 'err' : 'ok');
             renderResults(res);
-            if (!dryRun) toast(n + ' evaluation workbook(s) built.', 'success');
+            if (!dryRun) toast(n + ' evaluation workbook(s) and Word report(s) built.', 'success');
         }).catch(function (err) {
             setBusy(false);
             var msg = err && err.message ? err.message : String(err);
