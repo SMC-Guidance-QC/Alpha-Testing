@@ -152,6 +152,8 @@ function doPost(e) {
             case 'buildK2TeacherResults': return ok(handleBuildK2TeacherResults(requireStaff(session), payload));
             case 'previewK2TeacherResults': return ok(handlePreviewK2TeacherResults(requireStaff(session), payload));
             case 'updateK2BatchDetails': return ok(handleUpdateK2BatchDetails(requireStaff(session), payload));
+            case 'listEvalSets': return ok(handleListEvalSets(requireStaff(session)));
+            case 'saveEvalSet': return ok(handleSaveEvalSet(requireStaff(session), payload));
             case 'getMaintenance': return ok(handleGetMaintenance(session));
             case 'setMaintenance': return ok(handleSetMaintenance(requireAdmin(session), payload));
             case 'getProfile': return ok(handleGetProfile(requireAuth(session)));
@@ -1564,6 +1566,38 @@ function testPassword() {
         Logger.log('NO MATCH \u2717  Wrong password, OR the PEPPER property changed since the admin was seeded. Fix: run resetAdmin() with the password you want.');
 }
 var EVAL_CONFIG_HEADERS = ['id', 'gradeLevel', 'templateType', 'sheetId', 'tabName', 'mapping', 'updatedAt'];
+var EVAL_SET_HEADERS = ['id', 'name', 'googleFormUrl', 'createdAt'];
+
+function evalSetSheet() { return sheetOrCreate('EvalSets', EVAL_SET_HEADERS); }
+
+function handleListEvalSets(session) {
+    var sh = evalSetSheet();
+    var values = sh.getDataRange().getValues();
+    if (values.length < 2) return [];
+    var head = values[0].map(function (h) { return String(h).trim().toLowerCase(); });
+    var c = { id: head.indexOf('id'), name: head.indexOf('name'), url: head.indexOf('googleformurl'), createdAt: head.indexOf('createdat') };
+    var out = [];
+    for (var r = 1; r < values.length; r++) {
+        out.push({
+            id: String(values[r][c.id] || ''),
+            name: String(values[r][c.name] || ''),
+            url: String(values[r][c.url] || ''),
+            createdAt: String(values[r][c.createdAt] || '')
+        });
+    }
+    return out;
+}
+
+function handleSaveEvalSet(session, p) {
+    var name = String(p.name || '').trim();
+    var url = String(p.url || '').trim();
+    if (!name || !url) throw httpError('Name and Google Form Link are required.', 'BAD_REQUEST');
+    var sh = evalSetSheet();
+    var id = 'es' + Date.now();
+    sh.appendRow([id, name, url, new Date().toISOString()]);
+    return { id: id };
+}
+
 var EVAL_SUMMARY_HEADERS = ['gradeLevel', 'teacher', 'subject', 'docType', 'responses', 'sectionAverages', 'overall', 'updatedAt'];
 function nowStamp() { return Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm'); }
 function round2(n) { return Math.round(n * 100) / 100; }
@@ -2773,6 +2807,7 @@ function k2BatchCols(headers) { return k2ManualCols(headers); }
 function k2BatchEntry(row, c, rowNo) {
     var papers=[]; try{papers=JSON.parse(String(row[c.papersJson]||'[]'));}catch(e){}
     return { id:String(row[c.id]||''), teacher:String(row[c.teacher]||''), subject:String(row[c.subject]||''), schoolYear:String(row[c.schoolYear]||''),gradeLevel:String(row[c.gradeLevel]||''),section:String(row[c.section]||''),
+        evalSet:String(row[c.evalSet]||''), googleFormUrl:String(row[c.googleFormUrl]||''),
         papers:papers, paperCount:papers.length,storedPaperCount:Number(row[c.paperCount]||0), cleanlinessAvg:Number(row[c.cleanlinessAvg]||0), disciplineAvg:Number(row[c.disciplineAvg]||0),
         masteryAvg:Number(row[c.masteryAvg]||0), personalityAvg:Number(row[c.personalityAvg]||0), overallAvg:Number(row[c.overallAvg]||0), encodedBy:String(row[c.encodedBy]||''),
         createdAt:String(row[c.createdAt]||''), updatedAt:String(row[c.updatedAt]||''), pdfUrl:String(row[c.pdfUrl]||''), resultUrl:String(row[c.resultUrl]||''), _row:rowNo };

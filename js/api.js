@@ -221,6 +221,8 @@ SMC.api = (function () {
         createShare: function (data) { return call('createShare', data || {}); },
         getShared: function (token) { return call('getShared', { token: token }); },
         listShares: function () { return call('listShares', {}); },
-        revokeShare: function (token) { return call('revokeShare', { token: token }); }
+        revokeShare: function (token) { return call('revokeShare', { token: token }); },
+        listEvalSets: function () { return call('listEvalSets', {}); },
+        saveEvalSet: function (data) { return call('saveEvalSet', data); }
     };
 })();
