@@ -76,5 +76,21 @@ SMC.evalhub=(function(){
         if(setsSection)setsSection.hidden=false;
         active='';
     }
+    function activate(view){
+        var workbooksSection=q('evalHubWorkbooks'),k2Section=q('evalHubK2'),landing=q('evalHubLanding');
+        if(view==='workbooks'){
+            if(workbooksSection)workbooksSection.hidden=false;
+            if(k2Section)k2Section.hidden=true;
+            if(landing)landing.hidden=true;
+        } else if(view==='k2'){
+            if(workbooksSection)workbooksSection.hidden=true;
+            if(k2Section)k2Section.hidden=false;
+            if(landing)landing.hidden=true;
+        } else {
+            if(workbooksSection)workbooksSection.hidden=true;
+            if(k2Section)k2Section.hidden=true;
+            if(landing)landing.hidden=false;
+        }
+    }
     return{mount:mount,activate:activate,home:home,showSets:showSets,selectSet:selectSet,listEvalSets:listEvalSets,saveEvalSet:saveNewSet};
 })();

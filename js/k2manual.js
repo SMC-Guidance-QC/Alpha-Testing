@@ -100,11 +100,14 @@ SMC.k2manual = (function () {
         var rows = document.getElementById('k2EvalSetRows');
         if (!rows) return;
         rows.innerHTML = '<tr><td colspan="4">Loading...</td></tr>';
+        var selectedSetName = SMC && SMC.evalhub && SMC.evalhub.selectedSetName ? SMC.evalhub.selectedSetName : '';
         Promise.all([api.listEvalSets(), api.listK2Batches({ limit: 10000 })]).then(function (res) {
             var sets = res[0] || [], batches = (res[1] && res[1].batches) || [];
+            var filteredBatches = selectedSetName ? batches.filter(function (b) { return b.evalSet === selectedSetName; }) : batches;
             rows.innerHTML = sets.length ? sets.map(function (s) {
-                var count = batches.filter(function (b) { return b.evalSet === s.name; }).length;
-                return '<tr><td>' + esc(s.name) + '</td><td><a href="' + esc(s.url) + '" target="_blank" rel="noopener">Form</a></td><td>' + count + '</td><td></td></tr>';
+                var count = filteredBatches.filter(function (b) { return b.evalSet === s.name; }).length;
+                var isSelected = selectedSetName && s.name === selectedSetName ? ' class="selected"' : '';
+                return '<tr' + isSelected + '><td>' + esc(s.name) + '</td><td><a href="' + esc(s.url) + '" target="_blank" rel="noopener">Form</a></td><td>' + count + '</td><td></td></tr>';
             }).join('') : '<tr><td colspan="4" class="k2-empty">No eval sets created yet.</td></tr>';
         }).catch(function (e) { rows.innerHTML = '<tr><td colspan="4" class="k2-empty">Failed to load eval sets: ' + esc(errText(e, 'Error')) + '</td></tr>'; });
     }

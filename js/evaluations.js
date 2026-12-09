@@ -13,8 +13,12 @@ SMC.evaluations = (function () {
     function load() {
         var tb = document.getElementById('evalTbody');
         tb.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--mist);padding:22px">Loading\u2026</td></tr>';
+        var setName = SMC && SMC.evalhub && SMC.evalhub.selectedSetName ? SMC.evalhub.selectedSetName : '';
         api.listEvaluations().then(function (rows) {
             items = rows || [];
+            if (setName) {
+                items = items.filter(function (row) { return row.evalSet === setName; });
+            }
             render();
             if (SMC.app && SMC.app.refreshEvalStats)
                 SMC.app.refreshEvalStats();
