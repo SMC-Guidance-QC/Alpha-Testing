@@ -1,0 +1,69 @@
+/* Seasonal palettes keep content surfaces light for readability. */
+:root[data-theme="doomsday"] {
+  --ink:#22263a; --navy:#412751; --navy2:#773451; --gold:#a64248; --gold2:#f1cfad;
+  --cream:#f3f2f6; --paper:#fff; --smoke:#edeaf1; --line:#ded7e2; --mist:#625c6c;
+  --red:#ad3541; --teal:#34796f; --sh:0 1px 3px rgba(36,23,44,.06); --shm:0 8px 24px rgba(36,23,44,.1);
+  --season-deep:#1e172b; --season-mid:#472640; --season-accent:#c75a5d;
+}
+:root[data-theme="christmas"] {
+  --ink:#1c302b; --navy:#1f5546; --navy2:#2c6f5a; --gold:#967026; --gold2:#f2d79c;
+  --cream:#f4f5ef; --paper:#fff; --smoke:#eaf0e8; --line:#d6e0d5; --mist:#5c7168;
+  --red:#ad3d46; --teal:#277c6b; --sh:0 1px 3px rgba(25,52,42,.06); --shm:0 8px 24px rgba(25,52,42,.1);
+  --season-deep:#14372f; --season-mid:#285548; --season-accent:#d8ad62;
+}
+:root{--season-deep:#102845;--season-mid:#1f527d;--season-accent:#d5b877}
+/* Layered CSS perspective gives the existing school seal depth. */
+#boot{background:radial-gradient(ellipse at 50% 38%,var(--season-mid),var(--season-deep) 70%);gap:0;overflow:hidden}
+.boot-stage{height:156px;width:156px;position:relative;display:grid;place-items:center;perspective:700px}
+.boot-stage::before{content:"";position:absolute;inset:0;border:1px solid rgba(255,255,255,.14);border-radius:50%;transform:rotateX(62deg) rotateZ(-18deg);box-shadow:0 0 30px rgba(255,255,255,.08)}
+.boot-orbit{position:absolute;inset:13px;border:1px solid rgba(255,255,255,.24);border-radius:50%;transform:rotateX(64deg) rotateZ(30deg)}
+.boot-medallion{width:100px;height:100px;border:5px solid #dfd2b7;border-radius:50%;background:#fff;box-shadow:0 4px 0 #9d8867,0 8px 0 #6b5a45,0 24px 35px rgba(0,0,0,.38);transform:rotateX(10deg) rotateY(-12deg);overflow:hidden}
+.boot-medallion img{width:100%;height:100%;display:block;object-fit:cover}
+html:not([data-animations="off"]) .boot-medallion{animation:boot-float 3.6s ease-in-out infinite}
+@keyframes boot-float{0%,100%{transform:rotateX(10deg) rotateY(-12deg) translateY(0)}50%{transform:rotateX(5deg) rotateY(10deg) translateY(-8px)}}
+.boot-copy{text-align:center;color:#fff;display:grid;gap:4px;margin-top:10px}.boot-copy strong{font-size:18px;letter-spacing:.01em}.boot-copy span{color:#e7d9ba;letter-spacing:.19em;font-size:10px;font-weight:600}
+.boot-progress{width:120px;height:3px;background:rgba(255,255,255,.18);border-radius:9px;margin-top:28px;overflow:hidden}.boot-progress span{display:block;width:40%;height:100%;background:#e7d0a5;border-radius:inherit}
+html:not([data-animations="off"]) .boot-progress span{animation:boot-progress 1.5s ease-in-out infinite alternate}
+@keyframes boot-progress{from{transform:translateX(0)}to{transform:translateX(150%)}}
+#boot p{color:rgba(255,255,255,.78);font-size:13px;margin-top:12px}
+/* Modern, restrained workspace chrome. Existing navigation and data remain unchanged. */
+#authScreen .al h1,.topbar-left h2,.scval,.ph-t,.gform-cta-t{font-family:'Outfit',system-ui,sans-serif!important;letter-spacing:-.035em}
+#authScreen .al h1{line-height:1.08;font-weight:600}
+#authScreen .al p{color:rgba(255,255,255,.82)}
+#authScreen .al .sec-info{color:rgba(255,255,255,.76)}
+#authScreen .ar{box-shadow:-18px 0 60px rgba(0,0,0,.12)}
+#authScreen .alogo img{box-shadow:0 3px 8px rgba(18,36,54,.12)}
+#authScreen .fg label{font-size:12px}.fg input,.fg select,.fg textarea{min-height:46px}
+:root[data-theme="doomsday"] #authScreen,:root[data-theme="christmas"] #authScreen{background:radial-gradient(ellipse at 15% 15%,var(--season-mid),var(--season-deep) 65%)}
+:root[data-theme="doomsday"] .gform-cta,:root[data-theme="christmas"] .gform-cta{background:linear-gradient(115deg,var(--season-deep),var(--season-mid))!important;border-color:var(--season-mid)}
+:root[data-theme="doomsday"] .gform-cta-go,:root[data-theme="christmas"] .gform-cta-go{background:#fff;color:var(--season-deep)}
+.season-badge{display:inline-flex;align-items:center;width:fit-content;margin:-10px 0 24px;gap:7px;padding:7px 10px;border:1px solid rgba(255,255,255,.27);border-radius:6px;color:#fff;background:rgba(255,255,255,.10);font-size:11px;letter-spacing:.04em;font-weight:600}
+.season-badge[hidden]{display:none}.season-badge::before{content:"";width:7px;height:7px;background:var(--season-accent);border-radius:50%}
+.season-badge-workspace{margin:10px 0 0;color:var(--navy);background:var(--smoke);border-color:var(--line)}
+.topbar{padding-bottom:18px}.topbar-left h2{font-size:30px;line-height:1.2}.topbar-left p{font-size:13px}
+.panel,.scard,.eval-tool-card,.eval-hub-hero{border-radius:12px;box-shadow:0 1px 3px rgba(24,38,55,.06)}
+.scard{min-height:112px}.sclabel{font-size:11px}.scsub{font-size:11px}.scval{font-size:28px}
+.gform-cta{padding:20px 22px;border-radius:12px}.gform-cta-t{font-size:21px!important;font-weight:600}.gform-cta-s{font-size:13px;line-height:1.5}
+.theme-card[data-theme-choice="sakura"]{grid-column:auto}.theme-auto{grid-column:1/-1}.theme-card-copy small{font-size:12px}.theme-card-copy strong{font-size:14px}
+.tp-auto{background:linear-gradient(135deg,#edf3ee 0 50%,#e6dfe8 50%);color:#67536d}.tp-auto::before{background:#31594b}.tp-auto i{background:#b45f62}
+.tp-christmas{background:#eef3e9;color:#2b654f}.tp-christmas::before{background:#1b4f40}.tp-christmas i{background:#b68b45}
+.tp-doomsday{background:#eeeaf0;color:#7b425e}.tp-doomsday::before{background:#30223c}.tp-doomsday i{background:#b44d58}
+@media(min-width:769px){
+ :root[data-theme="doomsday"] #appScreen .sb,:root[data-theme="christmas"] #appScreen .sb{background:rgba(255,255,255,.97);border-bottom:2px solid var(--season-accent)}
+ :root[data-theme="doomsday"] #appScreen .sbi.on,:root[data-theme="christmas"] #appScreen .sbi.on{background:var(--smoke);color:var(--navy)}
+ :root[data-theme="doomsday"] #appScreen .sbi.on::after,:root[data-theme="christmas"] #appScreen .sbi.on::after{background:var(--season-accent)}
+}
+@media(max-width:768px){
+ :root[data-theme="doomsday"] #appScreen .sb,:root[data-theme="doomsday"] #appScreen .mob-top,:root[data-theme="christmas"] #appScreen .sb,:root[data-theme="christmas"] #appScreen .mob-top{background:var(--season-deep)}
+ .main{padding-left:16px;padding-right:16px}.gform-cta{padding:18px}.gform-cta-t{font-size:18px!important}
+}
+@media(max-width:560px){.theme-auto{grid-column:auto}}
+@media(prefers-reduced-motion:reduce){.boot-medallion,.boot-progress span{animation:none!important}.boot-progress span{width:100%}}
+html[data-animations="off"] .boot-progress span{width:100%}
+/* Seasonal accents also appear on compact sign-in and dashboard layouts. */
+.season-badge-mobile-login,.season-badge-mobile-dashboard{display:none}
+:root[data-theme="doomsday"] .abtn,:root[data-theme="christmas"] .abtn{background:var(--navy)!important;color:#fff!important}
+:root[data-theme="doomsday"] .abtn:hover,:root[data-theme="christmas"] .abtn:hover{background:var(--navy2)!important}
+.theme-card.selected{border-color:var(--navy)!important}
+@media(max-width:900px){.season-badge-mobile-login:not([hidden]){display:inline-flex;margin:-16px 0 20px;color:var(--navy);background:var(--smoke);border-color:var(--line)}}
+@media(max-width:768px){.season-badge-mobile-dashboard:not([hidden]){display:inline-flex;margin:0 0 14px;color:var(--navy);background:var(--smoke);border-color:var(--line)}}

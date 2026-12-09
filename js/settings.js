@@ -9,17 +9,18 @@ SMC.settings = (function () {
     function esc(s) { s = (s == null) ? '' : String(s); return ui().esc ? ui().esc(s) : s; }
     function fmtDate(s) { return ui().fmtDate ? ui().fmtDate(s) : esc(s); }
     function isAdmin() { return !!(user && user.role === 'admin'); }
-    var THEMES = ['wood', 'light', 'dark', 'sage', 'sakura'];
+    var THEMES = ['auto', 'wood', 'light', 'dark', 'sage', 'sakura', 'christmas', 'doomsday'];
     function getTheme() {
+        if (window.SMCTheme && SMCTheme.mode() === 'auto') return 'auto';
         var t = document.documentElement.getAttribute('data-theme') || 'light';
         return THEMES.indexOf(t) >= 0 ? t : 'light';
     }
     function applyTheme(theme) {
         if (THEMES.indexOf(theme) < 0) theme = 'light';
-        document.documentElement.setAttribute('data-theme', theme);
-        try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
+        if (window.SMCTheme) SMCTheme.select(theme);
+        else { document.documentElement.setAttribute('data-theme', theme); try { localStorage.setItem(THEME_KEY, theme); } catch (e) {} }
         syncThemeUI();
-        toast('Theme changed to ' + ({ wood: 'Wood & Navy', light: 'Classic Light', dark: 'Classic Dark', sage: 'Calm Sage', sakura: 'Sakura' }[theme]) + '.', 'ok');
+        toast('Theme changed to ' + ({ auto: 'Automatic', wood: 'Wood & Navy', light: 'Classic Light', dark: 'Classic Dark', sage: 'Calm Sage', sakura: 'Sakura', christmas: 'Christmas', doomsday: 'Avengers: Doomsday' }[theme]) + '.', 'ok');
     }
     function animationsOn() { return document.documentElement.getAttribute('data-animations') !== 'off'; }
     function syncAnimationUI() {
@@ -131,6 +132,7 @@ SMC.settings = (function () {
         var m = document.getElementById('settingsModal');
         if (m) m.addEventListener('click', function (e) { if (e.target === m) close(); });
         document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { var mm = document.getElementById('settingsModal'); if (mm && mm.classList.contains('on')) close(); } });
+        document.addEventListener('smc-theme-change', syncThemeUI);
         syncThemeUI();
         syncAnimationUI();
     }

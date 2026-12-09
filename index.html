@@ -22,7 +22,8 @@
 <link rel="stylesheet" href="css/pro-ui.css?v=20261012r45">
 <link rel="stylesheet" href="css/topbar-only.css?v=20261012r45">
 <link rel="stylesheet" href="css/themes.css?v=20261012r45">
-<script src="js/theme-init.js?v=20261012r45"></script>
+<link rel="stylesheet" href="css/seasonal-modern.css?v=20261207season1">
+<script src="js/theme-init.js?v=20261207season1"></script>
 <meta name="theme-color" content="#002B6B">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -34,9 +35,10 @@
 <body>
 
 <div id="boot">
-<img src="assets/logo.jpg" style="width:52px;height:52px;border-radius:50%;object-fit:cover;border:2px solid var(--gold)" onerror="this.style.display='none'" alt="Stella Maris College">
-<div class="spin"></div>
-<p>Loading system…</p>
+<div class="boot-stage" aria-hidden="true"><div class="boot-orbit"></div><div class="boot-medallion"><img src="assets/logo.jpg" onerror="this.style.display='none'" alt=""></div></div>
+<div class="boot-copy"><strong>Stella Maris College</strong><span>GUIDANCE CENTER</span></div>
+<div class="boot-progress" aria-hidden="true"><span></span></div>
+<p role="status">Loading your workspace…</p>
 </div>
 
 <div id="authScreen" class="screen">
@@ -45,6 +47,7 @@
 <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
 <span>Secure Guidance System</span>
 </div>
+<span class="season-badge" data-season-label hidden></span>
 <h1>Guidance &<br><em>Counseling</em><br>Dashboard</h1>
 <div class="adiv"></div>
 <p>A dedicated monitoring platform for the Guidance Office of Stella Maris College. Access is restricted to registered guidance designates.</p>
@@ -71,6 +74,7 @@ Authentication and student data are handled by a secure server. No passwords, re
 <span>Guidance Office</span>
 </div>
 </div>
+<span class="season-badge season-badge-mobile-login" data-season-label hidden></span>
 <div class="tabs">
 <button class="tabx on" id="tabLogin">Sign In</button>
 <button class="tabx" id="tabReg">Register</button>
@@ -195,6 +199,7 @@ Authentication and student data are handled by a secure server. No passwords, re
 <div class="topbar-left">
 <h2 id="viewTitle">Dashboard</h2>
 <p id="viewSub">Stella Maris College · Guidance Office</p>
+<span class="season-badge season-badge-workspace" data-season-label hidden></span>
 <button id="maintBtn" class="maint-btn" style="display:none" title="Maintenance mode (admin only)"></button>
 </div>
 </div>
@@ -207,6 +212,7 @@ Authentication and student data are handled by a secure server. No passwords, re
 </div>
 
 <div id="dashView">
+<span class="season-badge season-badge-mobile-dashboard" data-season-label hidden></span>
 <a class="gform-cta" href="https://forms.gle/4nTMJkpNAazQ8K2p6" target="_blank" rel="noopener noreferrer">
 <div class="gform-cta-ic"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 2h6a2 2 0 0 1 2 2v1h1a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h1V4a2 2 0 0 1 2-2z"/><path d="M9 5h6"/><path d="M9 12l2 2 4-4"/></svg></div>
 <div class="gform-cta-tx"><div class="gform-cta-t">Session Notes Google Form</div><div class="gform-cta-s">Open the official Google Form to record a new counseling session note.</div></div>
@@ -463,7 +469,7 @@ Save PDF</button>
 <div class="wni-alpha" role="note" aria-label="Alpha testing notice"><span class="wni-alpha-tag">Alpha testing</span><div><strong>Testing since June 17, 2026</strong><span>This website is currently in alpha testing. This update continues the testing that began on June 17, 2026. Features may continue to change while the Guidance Office tests and improves the system.</span></div></div>
 <div class="wni-theme-preview" aria-hidden="true"><span class="wni-swatch navy"></span><span class="wni-swatch walnut"></span><span class="wni-swatch cream"></span><span class="wni-swatch sage"></span><span class="wni-swatch sakura"></span></div>
 <ul class="wni-list">
-<li><span class="wni-ic">1</span><div><strong>Five selectable themes</strong><span>Choose Wood &amp; Navy, Classic Light, Classic Dark, Calm Sage, or Sakura from Settings.</span></div></li>
+<li><span class="wni-ic">1</span><div><strong>Automatic and selectable themes</strong><span>Follow the seasons or select a favorite theme from Settings.</span></div></li>
 <li><span class="wni-ic">2</span><div><strong>Teachers Evaluation tab</strong><span>Explore online workbooks, generated evaluations grouped by teacher, and the complete Kinder–Grade 2 paper workflow.</span></div></li>
 </ul>
 <div class="wni-ft">
@@ -495,13 +501,16 @@ Save PDF</button>
 <div><h2 id="setTitle">Settings</h2><p>Preferences &amp; support</p></div>
 </div>
 <div class="set-sec">
-<div class="set-sec-title"><div><h3>Appearance</h3><p class="set-hint">Choose a theme. Your selection is saved on this device.</p></div><span class="set-new">New</span></div>
+<div class="set-sec-title"><div><h3>Appearance</h3><p class="set-hint">Automatic follows the season in Philippine time. Choose a theme to override it on this device.</p></div><span class="set-new">New</span></div>
 <div class="theme-grid" id="themeChoices" role="radiogroup" aria-label="Website theme">
+<button class="theme-card theme-auto" type="button" role="radio" aria-checked="false" data-theme-choice="auto"><span class="theme-preview tp-auto"><i></i><i></i><i></i></span><span class="theme-card-copy"><strong>Automatic seasons</strong><small>Doomsday: Dec 1–24, 2026 · Christmas: December</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
 <button class="theme-card" id="themeWood" type="button" role="radio" aria-checked="false" data-theme-choice="wood"><span class="theme-preview tp-wood"><i></i><i></i><i></i></span><span class="theme-card-copy"><strong>Wood &amp; Navy</strong><small>Warm, focused default</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
 <button class="theme-card" type="button" role="radio" aria-checked="false" data-theme-choice="light"><span class="theme-preview tp-light"><i></i><i></i><i></i></span><span class="theme-card-copy"><strong>Classic Light</strong><small>Clean and familiar</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
 <button class="theme-card" type="button" role="radio" aria-checked="false" data-theme-choice="dark"><span class="theme-preview tp-dark"><i></i><i></i><i></i></span><span class="theme-card-copy"><strong>Classic Dark</strong><small>Dark mode for Classic Light</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
 <button class="theme-card" type="button" role="radio" aria-checked="false" data-theme-choice="sage"><span class="theme-preview tp-sage"><i></i><i></i><i></i></span><span class="theme-card-copy"><strong>Calm Sage</strong><small>Soft and restorative</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
 <button class="theme-card" type="button" role="radio" aria-checked="false" data-theme-choice="sakura"><span class="theme-preview tp-sakura"><i></i><i></i><i></i></span><span class="theme-card-copy"><strong>Sakura</strong><small>Soft blush and plum</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
+<button class="theme-card" type="button" role="radio" aria-checked="false" data-theme-choice="christmas"><span class="theme-preview tp-christmas"><i></i><i></i><i></i></span><span class="theme-card-copy"><strong>Christmas</strong><small>Evergreen and warm gold</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
+<button class="theme-card" type="button" role="radio" aria-checked="false" data-theme-choice="doomsday"><span class="theme-preview tp-doomsday"><i></i><i></i><i></i></span><span class="theme-card-copy"><strong>Avengers: Doomsday</strong><small>Cinematic midnight and crimson</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
 </div>
 <div class="set-row set-animation-row"><div><strong>Theme animations</strong><span>Show moving petals, leaves, glows, and subtle theme ambience.</span></div><button class="set-switch" id="setAnimations" type="button" role="switch" aria-checked="true" aria-label="Theme animations"><span class="set-knob" aria-hidden="true"></span></button></div>
 <div class="set-update-row"><div><strong>Major update tour</strong><span>See the new taskbar and learn where to switch themes.</span></div><button class="set-tour-btn" id="setReplayTour" type="button">Replay tour</button></div>
@@ -564,7 +573,7 @@ Save PDF</button>
 <script src="js/evalexport.js?v=20261207sets4"></script>
 <script src="js/k2manual.js?v=20261012r45"></script>
 <script src="js/profile.js?v=20261012r45"></script>
-<script src="js/settings.js?v=20261012r45"></script>
+<script src="js/settings.js?v=20261207season1"></script>
 <script src="js/incidents.js?v=20261012r45"></script>
 <script src="js/classlists.js?v=20261012r45"></script>
 <script src="js/routine.js?v=20261012r45"></script>
