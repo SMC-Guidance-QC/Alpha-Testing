@@ -117,6 +117,12 @@ function doPost(e) {
             case 'buildK2TeacherResults': return ok(handleBuildK2TeacherResults(requireStaff(session), payload));
             case 'previewK2TeacherResults': return ok(handlePreviewK2TeacherResults(requireStaff(session), payload));
             case 'updateK2BatchDetails': return ok(handleUpdateK2BatchDetails(requireStaff(session), payload));
+            case 'studentPortalAdmin': return ok(handleStudentPortalAdmin(requireStaff(session), payload));
+            case 'saveStudentForm': return ok(handleSaveStudentForm(requireStaff(session), payload));
+            case 'deleteStudentForm': return ok(handleDeleteStudentForm(requireStaff(session), payload));
+            case 'setStudentPortal': return ok(handleSetStudentPortal(requireStaff(session), payload));
+            case 'studentPortalInfo': return ok(handleStudentPortalInfo(payload));
+            case 'studentPortalForms': return ok(handleStudentPortalForms(payload));
             case 'listEvalSets': return ok(handleListEvalSets(requireStaff(session)));
             case 'evalSetManagerInfo': requireStaff(session); return ok({ setManagerVersion: 1 });
             case 'listArchivedEvalSets': return ok(handleListEvalSets(requireStaff(session), true));

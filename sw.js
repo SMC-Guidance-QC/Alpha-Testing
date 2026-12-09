@@ -1,6 +1,6 @@
 /* SMC Guidance Center - service worker (PWA app shell) */
 "use strict";
-var CACHE = 'smc-alpha-required-tour-v1-20261207';
+var CACHE = 'smc-alpha-student-portal-v1-20261207';
 var CORE = [
   './',
   './index.html',
@@ -15,6 +15,8 @@ var CORE = [
   './css/seasonal-modern.css',
   './css/profile-dashboard.css',
   './css/feature-walkthrough.css',
+  './css/student-portal-admin.css',
+  './css/student-portal.css',
   './js/theme-init.js',
   './js/season-boot.js',
   './js/config.js',
@@ -39,6 +41,9 @@ var CORE = [
   './js/evaldash.js',
   './js/profile.js',
   './js/feature-tour.js',
+  './js/student-portal-admin.js',
+  './js/student-portal.js',
+  './student-evaluation.html',
   './js/settings.js',
   './js/incidents.js',
   './js/classlists.js',

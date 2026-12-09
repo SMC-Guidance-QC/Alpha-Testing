@@ -153,21 +153,26 @@ SMC.evalhub = (function () {
             if (q('evalSetBack')) q('evalSetBack').onclick = showSets;
             if (q('evalChooseBtn')) q('evalChooseBtn').onclick = openTermPicker;
         }
+        var staff = window.__smcUser && (window.__smcUser.role === 'admin' || window.__smcUser.role === 'co-admin');
+        document.querySelectorAll('[data-eval-open="students"], [data-eval-tool="students"]').forEach(function (el) { el.hidden = !staff; });
         home(); openTermPicker(); return true;
     }
     function activate(view) {
         if (!selectedSetId) { openTermPicker(); return; }
         var workspace = q('evalHubWorkspace'), landing = q('evalHubLanding');
-        if (view === 'workbooks' || view === 'k2') {
+        var staff = window.__smcUser && (window.__smcUser.role === 'admin' || window.__smcUser.role === 'co-admin');
+        if (view === 'students' && !staff) { home(); return; }
+        if (view === 'workbooks' || view === 'k2' || view === 'students') {
             if (workspace) workspace.hidden = false; if (landing) landing.hidden = true;
             document.querySelectorAll('.eval-panel').forEach(function(p) { p.hidden = true; });
             document.querySelectorAll('.eval-tool-switch').forEach(function(b) { b.classList.remove('on'); });
             var panel = document.querySelector('[data-eval-panel="' + view + '"]'), sw = document.querySelector('[data-eval-tool="' + view + '"]');
             if (panel) panel.hidden = false; if (sw) sw.classList.add('on');
-            if (q('evalHubCurrentTitle')) q('evalHubCurrentTitle').textContent = view === 'workbooks' ? 'Online evaluation workbooks' : 'Kinder–Grade 2 paper encoder';
+            if (q('evalHubCurrentTitle')) q('evalHubCurrentTitle').textContent = view === 'workbooks' ? 'Online evaluation workbooks' : view === 'k2' ? 'Kinder–Grade 2 paper encoder' : 'Student evaluation links';
             if (q('evalHubCurrentSub')) q('evalHubCurrentSub').textContent = selectedSetName;
             if (view === 'workbooks' && SMC.evalexport) SMC.evalexport.mount();
             if (view === 'k2' && SMC.k2manual) SMC.k2manual.mount();
+            if (view === 'students' && SMC.studentPortalAdmin) SMC.studentPortalAdmin.mount(selectedSetId);
         } else home();
         active = view;
     }

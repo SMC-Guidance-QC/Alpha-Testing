@@ -14,3 +14,6 @@ This build keeps student rosters and schedules out of the public website. Authen
 Never place private CSVs, exports, screenshots containing student data, or `.git` history in the public web folder.
 
 Security defaults include tab-scoped sessions, live account/role revalidation, per-account login throttling, expiring trusted devices, protected 2FA email enrollment, fail-closed secret validation, and public sharing disabled by default.
+
+## Student evaluation portal
+For installation, administrator setup, and public-link privacy limitations, see `STUDENT-EVALUATION-PORTAL.md`.
