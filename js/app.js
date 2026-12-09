@@ -316,7 +316,7 @@ SMC.app = (function () {
         startTimers(u.expiresAt);
         showScreen('appScreen');
         showView('dashboard');
-        maybeShowWhatsNew();
+        if (SMC.featureTour) SMC.featureTour.setUser(u);
         checkSiteMaint();
         if (!window.__smcMaintTimer) window.__smcMaintTimer = setInterval(checkSiteMaint, 60000);
         loadData();
@@ -340,6 +340,7 @@ SMC.app = (function () {
         user = null;
         window.__smcUser = null;
         if (SMC.profile && SMC.profile.setUser) SMC.profile.setUser(null);
+        if (SMC.featureTour) SMC.featureTour.setUser(null);
         clearTimers();
         SMC.charts.destroy();
     }

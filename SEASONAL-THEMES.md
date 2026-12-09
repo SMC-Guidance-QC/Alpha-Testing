@@ -1,9 +1,9 @@
 # Seasonal themes
 
-Automatic mode uses Philippine time (Asia/Manila): Christmas is active throughout December each year. Avengers: Doomsday remains available as a manual choice in Settings. Outside December, automatic mode uses the device's last saved standard theme, or Classic Light. The schedule refreshes while the page is open.
+Automatic mode uses Philippine time (Asia/Manila). Christmas is active December 1–25 each year, except December 16–24, 2026, when Doomsday is the default. On December 26 the last selected standard theme is restored, or Classic Light if none exists. Manual choices override the automatic schedule while available.
 
-Settings lets each user select Automatic seasons or a manual theme. A manual choice persists on that device until Automatic seasons is selected again. Existing theme and animation preferences are retained; on the first launch of this version, automatic mode is the default.
+The Christmas theme is available only December 1–25 each year. Doomsday is available through December 24, 2026 and is no longer selectable afterward. If a seasonal manual choice expires, the device returns to Automatic seasons. Availability and the automatic schedule refresh while the page is open.
 
-The Doomsday design uses an original green armor-inspired icon and lightning, not official Marvel artwork. The Christmas design adds lights, snow to the existing school seal, and a falling-snow effect. Green lightning animates in the Doomsday theme, and a brief red-to-green Doom interruption appears during Christmas startup. When enabled, the startup screen stays visible for at least 3.5 seconds; a slow connection can take longer. The Doomsday theme also includes looping black and dark-green magic bubbles at the page edges. Motion can be disabled in Settings and respects reduced-motion preferences; stationary Christmas lights remain visible.
+Christmas includes lights, snowfall and a brief red-to-green Doom interruption at startup while the Doomsday theme remains available. The interruption is retired after December 24, 2026. When enabled, this startup screen stays visible for at least 3.5 seconds; a slow connection can take longer. Doomsday includes green lightning and dark green magic bubbles. Animations can be disabled in Settings and respect reduced-motion preferences.
 
-Publish the updated website files and allow the service worker to update. No Apps Script backend changes are required for this update. Test using a non-production copy before publishing.
+Publish the updated website files and allow the service worker to update. Test with a non-production copy before publishing.

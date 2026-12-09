@@ -185,6 +185,7 @@ SMC.api = (function () {
         getMaintenance: function () { return call('getMaintenance', {}); },
         setMaintenance: function (view, on) { return call('setMaintenance', { view: view, on: !!on }); },
         getProfile: function () { return call('getProfile', {}); },
+        listPublicProfiles: function () { return call('listPublicProfiles', {}); },
         saveProfile: function (data) { return call('saveProfile', data); },
         saveReport: function (message) { return call('saveReport', { message: message }); },
         listReports: function () { return call('listReports', {}); },

@@ -1,6 +1,6 @@
 /* SMC Guidance Center - service worker (PWA app shell) */
 "use strict";
-var CACHE = 'smc-alpha-profile-v1-20261207';
+var CACHE = 'smc-alpha-profile-v2-20261207';
 var CORE = [
   './',
   './index.html',
@@ -37,6 +37,7 @@ var CORE = [
   './js/evalbuild.js',
   './js/evaldash.js',
   './js/profile.js',
+  './js/feature-tour.js',
   './js/settings.js',
   './js/incidents.js',
   './js/classlists.js',

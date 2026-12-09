@@ -17,6 +17,7 @@ SMC.settings = (function () {
     }
     function applyTheme(theme) {
         if (THEMES.indexOf(theme) < 0) theme = 'light';
+        if (window.SMCTheme && !SMCTheme.available(theme)) { toast('This seasonal theme is not available right now.', 'warn'); syncThemeUI(); return; }
         if (window.SMCTheme) SMCTheme.select(theme);
         else { document.documentElement.setAttribute('data-theme', theme); try { localStorage.setItem(THEME_KEY, theme); } catch (e) {} }
         syncThemeUI();
@@ -38,7 +39,9 @@ SMC.settings = (function () {
         var current = getTheme();
         var cards = document.querySelectorAll('[data-theme-choice]');
         for (var i = 0; i < cards.length; i++) {
-            var selected = cards[i].getAttribute('data-theme-choice') === current;
+            var choice = cards[i].getAttribute('data-theme-choice');
+            cards[i].hidden = !!(window.SMCTheme && !SMCTheme.available(choice));
+            var selected = choice === current;
             cards[i].classList.toggle('selected', selected);
             cards[i].setAttribute('aria-checked', selected ? 'true' : 'false');
             cards[i].tabIndex = selected ? 0 : -1;
@@ -116,15 +119,16 @@ SMC.settings = (function () {
                 if (e.key !== 'ArrowRight' && e.key !== 'ArrowDown' && e.key !== 'ArrowLeft' && e.key !== 'ArrowUp') return;
                 e.preventDefault();
                 var n = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : -1;
-                var next = (THEMES.indexOf(getTheme()) + n + THEMES.length) % THEMES.length;
-                applyTheme(THEMES[next]);
-                var c = choices.querySelector('[data-theme-choice="' + THEMES[next] + '"]'); if (c) c.focus();
+                var options = THEMES.filter(function (theme) { return !window.SMCTheme || SMCTheme.available(theme); });
+                var next = (options.indexOf(getTheme()) + n + options.length) % options.length;
+                applyTheme(options[next]);
+                var c = choices.querySelector('[data-theme-choice="' + options[next] + '"]'); if (c) c.focus();
             });
         }
         var anim = document.getElementById('setAnimations');
         if (anim) anim.addEventListener('click', toggleAnimations);
         var replay = document.getElementById('setReplayTour');
-        if (replay) replay.addEventListener('click', function () { close(); if (SMC.app && SMC.app.showUpdateTour) SMC.app.showUpdateTour(); });
+        if (replay) replay.addEventListener('click', function () { close(); if (SMC.featureTour) SMC.featureTour.open(); });
         var sc = document.getElementById('setClose');
         if (sc) sc.addEventListener('click', close);
         var sr = document.getElementById('setReportSend');

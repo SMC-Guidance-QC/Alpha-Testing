@@ -165,9 +165,9 @@ html:not([data-animations="off"]) .season-lights i:nth-child(2n){animation-delay
 /* The Christmas loading screen is briefly interrupted by Doom. */
 .boot-intrusion{display:none;position:absolute;inset:0;pointer-events:none;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 38%,#245b30,#06160d 75%);opacity:0}
 .boot-intrusion img{width:clamp(155px,25vw,260px);height:auto;filter:drop-shadow(0 0 28px rgba(93,255,105,.5))}
-:root[data-theme="christmas"]:not([data-animations="off"]) .boot-intrusion{display:flex;animation:boot-intrusion 3.3s ease-in-out both}
-:root[data-theme="christmas"]:not([data-animations="off"]) .boot-intrusion img{animation:boot-doom 3.3s ease-in-out both}
-:root[data-theme="christmas"]:not([data-animations="off"]) .boot-stage,:root[data-theme="christmas"]:not([data-animations="off"]) .boot-copy,:root[data-theme="christmas"]:not([data-animations="off"]) .boot-progress,:root[data-theme="christmas"]:not([data-animations="off"]) #boot p{animation:boot-school-glitch 3.3s ease-in-out both}
+:root[data-theme="christmas"][data-doom-available="yes"]:not([data-animations="off"]) .boot-intrusion{display:flex;animation:boot-intrusion 3.3s ease-in-out both}
+:root[data-theme="christmas"][data-doom-available="yes"]:not([data-animations="off"]) .boot-intrusion img{animation:boot-doom 3.3s ease-in-out both}
+:root[data-theme="christmas"][data-doom-available="yes"]:not([data-animations="off"]) .boot-stage,:root[data-theme="christmas"][data-doom-available="yes"]:not([data-animations="off"]) .boot-copy,:root[data-theme="christmas"][data-doom-available="yes"]:not([data-animations="off"]) .boot-progress,:root[data-theme="christmas"][data-doom-available="yes"]:not([data-animations="off"]) #boot p{animation:boot-school-glitch 3.3s ease-in-out both}
 @keyframes boot-intrusion{0%,26%{opacity:0}38%,64%{opacity:1}79%,100%{opacity:0}}
 @keyframes boot-doom{0%,29%{opacity:0;transform:scale(.92)}38%{opacity:.9;transform:scale(1)}48%{opacity:.83;transform:translateX(4px) scale(1.02);filter:drop-shadow(-5px 0 #70e988)}56%{opacity:.95;transform:translateX(-4px) scale(1.02);filter:drop-shadow(5px 0 #b5ff9b)}65%{opacity:.85;transform:translateX(0) scale(1.04)}79%,100%{opacity:0;transform:scale(1.06)}}
 @keyframes boot-school-glitch{0%,27%,80%,100%{opacity:1;transform:translateX(0)}38%,64%{opacity:.08;transform:translateX(3px)}50%{opacity:.12;transform:translateX(-3px)}}
@@ -193,3 +193,5 @@ html:not([data-animations="off"]) .season-lights i:nth-child(2n){animation-delay
 @media(max-width:600px){.magic-cluster{left:-50px;bottom:3%;transform:scale(.75);transform-origin:left bottom}.magic-cluster:nth-child(2){left:auto;right:-50px;bottom:8%;transform:scale(.75);transform-origin:right bottom}}
 @media(prefers-reduced-motion:reduce){.boot-intrusion,.doom-magic{display:none!important}.boot-stage,.boot-copy,.boot-progress,#boot p{animation:none!important}}
 @media print{.boot-intrusion,.doom-magic{display:none!important}}
+
+.theme-card[hidden]{display:none!important}

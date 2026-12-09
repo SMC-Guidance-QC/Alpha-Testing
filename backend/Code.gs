@@ -126,6 +126,7 @@ function doPost(e) {
             case 'getMaintenance': return ok(handleGetMaintenance(session));
             case 'setMaintenance': return ok(handleSetMaintenance(requireAdmin(session), payload));
             case 'getProfile': return ok(handleGetProfile(requireAuth(session)));
+            case 'listPublicProfiles': return ok(handleListPublicProfiles(requireAuth(session)));
             case 'saveProfile': return ok(handleSaveProfile(requireAuth(session), payload));
             case 'saveReport': return ok(handleSaveReport(requireAuth(session), payload));
             case 'listReports': return ok(handleListReports(requireAdmin(session)));
@@ -291,6 +292,23 @@ function handleSaveProfile(session, p) {
         put(c.username, String(session.username)); put(c.name, name); put(c.role, role); put(c.notes, notes);
         put(c.photo, photo); put(c.updatedAt, now); put(c.cover, cover);
         return { profile: { name: name, role: role, notes: notes, photo: photo, updatedAt: now, cover: cover } };
+    } finally { lock.releaseLock(); }
+}
+// Directory contains only display fields; private notes and account identifiers are never returned.
+function handleListPublicProfiles(session) {
+    var users = readUsers(), lock = LockService.getScriptLock(); lock.waitLock(30000);
+    try {
+        var sh = profileSheet(), values = sh.getDataRange().getValues(), c = profileCols(values), byUser = Object.create(null);
+        for (var r = 1; r < values.length; r++) {
+            var key = String(values[r][c.username] || '').trim().toLowerCase();
+            if (key && !Object.prototype.hasOwnProperty.call(byUser, key)) byUser[key] = profileFromRow(values[r], c);
+        }
+        return users.filter(function (u) { return u.username.toLowerCase() !== String(session.username).trim().toLowerCase(); })
+            .map(function (u) {
+                var p = byUser[u.username.toLowerCase()] || {};
+                return { name: String(p.name || u.name || 'User').slice(0, 120), role: String(p.role || '').slice(0, 120),
+                    photo: String(p.photo || ''), cover: String(p.cover || '') };
+            }).sort(function (a, b) { return a.name.localeCompare(b.name); });
     } finally { lock.releaseLock(); }
 }
 var REPORT_HEADERS = ['id', 'username', 'name', 'role', 'message', 'status', 'createdAt'];
