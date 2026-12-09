@@ -1607,7 +1607,11 @@ function saveEvalSetLocked(session, p) {
     var head = values[0].map(function (h) { return String(h).trim().toLowerCase(); });
     var cId = head.indexOf('id'), cName = head.indexOf('name'), cUrl = head.indexOf('googleformurl'), cCreated = head.indexOf('createdat'), cFolder = head.indexOf('folderurl');
     if (cId < 0 || cName < 0 || cUrl < 0 || cCreated < 0) throw httpError('EvalSets sheet headers are missing.', 'CONFIG');
-    if (folderUrl && cFolder < 0) { cFolder = head.length; sh.getRange(1, cFolder + 1).setValue('folderUrl'); }
+    if (folderUrl && cFolder < 0) {
+        cFolder = head.length;
+        if (sh.getMaxColumns() < cFolder + 1) sh.insertColumnsAfter(sh.getMaxColumns(), cFolder + 1 - sh.getMaxColumns());
+        sh.getRange(1, cFolder + 1).setValue('folderUrl');
+    }
     if (id) {
         for (var r = 1; r < values.length; r++) if (String(values[r][cId]) === id) {
             if (folderUrl) sh.getRange(r + 1, cFolder + 1).setValue(folderUrl);
@@ -1629,6 +1633,8 @@ function evalFormsFolderForSet(p) {
     if (!set) throw httpError('Evaluation set not found.', 'NOT_FOUND');
     var folderId = evalFolderIdFromUrl(set.folderUrl);
     if (!folderId) throw httpError('Add a Google Drive folder link to this evaluation set first.', 'BAD_REQUEST');
+    if (p.expectedFolderId && String(p.expectedFolderId) !== folderId)
+        throw httpError('The folder link for this set has changed. Reopen the set and try again.', 'BAD_REQUEST');
     try { return DriveApp.getFolderById(folderId); }
     catch (e) { throw httpError('Cannot access this evaluation set’s Drive folder.', 'BAD_REQUEST'); }
 }

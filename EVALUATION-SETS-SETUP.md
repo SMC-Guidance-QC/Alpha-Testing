@@ -11,3 +11,11 @@ Existing evaluation sets are preserved. Use **Folder link** in the picker to con
 3. Publish the website files and refresh the site. Sign in as staff, create or connect two sets with different Drive folders, then use **Preview** in each set to verify the teacher lists and sources before building. Preview does not create workbooks.
 
 The folder selection applies to **Online evaluation workbooks**. The Kinder–Grade 2 paper encoder retains its existing shared storage and is not separated by set. No live Google Drive or Apps Script deployment was tested in this package.
+
+## Original processing and troubleshooting
+
+The original workbook engine is retained: it traverses teacher folders and supported shortcuts/link files, reads responses directly from Google Forms (or reads response Sheets and CSVs), identifies teacher, subject and grade/section, and copies the configured Google Sheet template to produce the workbook. It does not create a Google Forms-linked response Sheet. Forms must contain responses, and the account running Apps Script must be able to open each form and any shortcut targets as well as the template. A public fill-in link is not enough to read responses; use an edit link, a Drive shortcut, or the response Sheet.
+
+If the selected folder is not confirmed, processing is disabled. Replace both backend files and deploy a **new version** of the existing web app; publishing the website alone does not update Apps Script. After changing access, use **Refresh folder**, then **Preview**. If preview finds no results, use **Diagnose** and check its notes.
+
+Verification in this package used simulated Forms and Drive objects; no actual Google account, deployed Apps Script, or production files were accessed.

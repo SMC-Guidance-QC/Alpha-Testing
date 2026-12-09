@@ -732,7 +732,7 @@ function handleListGeneratedEvals(session, p) {
     var outFolder;
     if (p && p.setId) {
         var root = evalFormsFolderForSet(p), existing = root.getFoldersByName('Generated Evaluations');
-        if (!existing.hasNext()) return { outputFolder: 'Generated Evaluations', outputFolderUrl: '', teachers: [], looseFiles: [], totalFiles: 0 };
+        if (!existing.hasNext()) return { setWorkflowVersion: 1, setId: String(p.setId), sourceFolderId: root.getId(), outputFolder: 'Generated Evaluations', outputFolderUrl: '', teachers: [], looseFiles: [], totalFiles: 0 };
         outFolder = existing.next();
     } else outFolder = evalOutputFolder();
     var teachers = [], totalFiles = 0;
@@ -777,6 +777,9 @@ function handleListGeneratedEvals(session, p) {
     teachers.sort(function (a, b) { return a.teacher < b.teacher ? -1 : (a.teacher > b.teacher ? 1 : 0); });
 
     return {
+        setWorkflowVersion: p && p.setId ? 1 : 0,
+        setId: p && p.setId ? String(p.setId) : '',
+        sourceFolderId: p && p.setId ? root.getId() : '',
         outputFolder: outFolder.getName(),
         outputFolderUrl: outFolder.getUrl(),
         teachers: teachers,
@@ -830,6 +833,9 @@ function handleListEvalBatches(session, p) {
     }
 
     return {
+        setWorkflowVersion: p && p.setId ? 1 : 0,
+        setId: p && p.setId ? String(p.setId) : '',
+        sourceFolderId: root.getId(),
         folderName: root.getName(),
         folderUrl: root.getUrl(),
         batches: out,
@@ -1023,6 +1029,9 @@ function handleBuildEvalWorkbooks(session, p) {
     notes = uniqueNotes;
 
     return {
+        setWorkflowVersion: p.setId ? 1 : 0,
+        setId: p.setId ? String(p.setId) : '',
+        sourceFolderId: root.getId(),
         remaining: remaining,
         generatedAt: nowStamp(),
         folderName: root.getName(),
@@ -2862,6 +2871,9 @@ function handleDiagnoseEvalFolder(session, p) {
     walk(root, '', 0);
 
     return {
+        setWorkflowVersion: p && p.setId ? 1 : 0,
+        setId: p && p.setId ? String(p.setId) : '',
+        sourceFolderId: root.getId(),
         folderName: root.getName(),
         folderId: root.getId(),
         folderUrl: root.getUrl(),

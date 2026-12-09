@@ -100,5 +100,5 @@ SMC.evalhub = (function () {
         } else home();
         active = view;
     }
-    return { mount: mount, activate: activate, home: home, showSets: showSets, openTermPicker: openTermPicker, getSelectedSetId: function() { return selectedSetId; }, getRevision: function() { return revision; }, get selectedSetName() { return selectedSetName; } };
+    return { mount: mount, activate: activate, home: home, showSets: showSets, openTermPicker: openTermPicker, getSelectedSetId: function() { return selectedSetId; }, getSelectedFolderId: function() { var m = selectedFolderUrl.match(/^https:\/\/drive\.google\.com\/(?:drive\/(?:u\/\d+\/)?folders\/([a-zA-Z0-9_-]+)|open\?id=([a-zA-Z0-9_-]+))/i); return m ? (m[1] || m[2]) : ''; }, getRevision: function() { return revision; }, get selectedSetName() { return selectedSetName; } };
 })();
