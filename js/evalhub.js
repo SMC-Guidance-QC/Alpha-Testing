@@ -21,7 +21,10 @@ SMC.evalhub=(function(){
         });
     }
     function listEvalSets(){
-        return SMC.api.listEvalSets().then(function(sets){renderSets(sets);});
+        return SMC.api.listEvalSets().then(function(sets){renderSets(sets);}).catch(function(e){
+            var grid=q('evalSetGrid');
+            if(grid)grid.innerHTML='<p style="color:var(--red)">Failed to load evaluation sets: '+e.message+'</p>';
+        });
     }
     function selectSet(id,name){
         selectedSetId=id;
