@@ -121,3 +121,67 @@ html[data-animations="off"] .boot-progress span{width:100%}
 .season-snow i:nth-child(22){left:9%;width:5px;height:5px;animation-duration:11s;animation-delay:-5s}
 .season-snow i:nth-child(23){left:50%;width:6px;height:6px;animation-duration:18s;animation-delay:-10s}
 .season-snow i:nth-child(24){left:91%;width:3px;height:3px;animation-duration:14s;animation-delay:-15s}
+/* Green hood, metallic mask, and high-contrast black-green atmosphere. */
+:root[data-theme="doomsday"]{--season-deep:#06150e;--season-mid:#123a23;--season-accent:#57bb64}
+:root[data-theme="doomsday"] #authScreen .al::after{opacity:.6;right:7%;top:25%;filter:drop-shadow(0 5px 20px rgba(73,201,96,.18))}
+:root[data-theme="doomsday"] #authScreen .al::before{content:"";position:absolute;right:8%;top:20%;width:clamp(140px,18vw,260px);height:clamp(160px,22vw,300px);background:url('../assets/green-lightning.svg') right top/38px 55px no-repeat,url('../assets/green-lightning.svg') left bottom/30px 44px no-repeat;opacity:.65;pointer-events:none;filter:drop-shadow(0 0 8px #4ebd61)}
+@media(max-width:900px){:root[data-theme="doomsday"] #authScreen .al::before{display:none}}
+/* Seasonal decorations are non-interactive and do not change page layout. */
+.season-lights{display:none;position:fixed;z-index:10001;top:0;left:0;width:100%;height:20px;align-items:flex-start;justify-content:space-around;padding:0 1%;pointer-events:none}
+:root[data-theme="christmas"] .season-lights{display:flex}
+.season-lights::before{content:"";position:absolute;top:1px;left:0;width:100%;height:2px;background:#405444;opacity:.8}
+.season-lights i{position:relative;top:4px;width:7px;height:10px;border-radius:45% 45% 50% 50%;background:var(--bulb);box-shadow:0 0 4px var(--bulb);border:1px solid rgba(35,40,35,.25);flex:0 0 auto}
+.season-lights i::before{content:"";position:absolute;left:1px;right:1px;top:-4px;height:3px;background:#3b5142;border-radius:1px}
+.season-lights i:nth-child(4n+1){--bulb:#e85150}.season-lights i:nth-child(4n+2){--bulb:#eec866}.season-lights i:nth-child(4n+3){--bulb:#5bb981}.season-lights i:nth-child(4n){--bulb:#86baf0}
+html:not([data-animations="off"]) .season-lights i{animation:lights-glow 4s ease-in-out infinite alternate}
+html:not([data-animations="off"]) .season-lights i:nth-child(2n){animation-delay:-2s}
+@keyframes lights-glow{from{opacity:.72;box-shadow:0 0 2px var(--bulb)}to{opacity:1;box-shadow:0 0 7px var(--bulb)}}
+.season-lightning{display:none;position:fixed;z-index:180;inset:0;overflow:hidden;pointer-events:none}
+:root[data-theme="doomsday"]:not([data-animations="off"]) .season-lightning{display:block}
+.season-lightning svg{position:absolute;width:clamp(85px,12vw,170px);height:auto;overflow:visible;fill:none;stroke:#43b85b;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 0 4px rgba(72,209,87,.55));opacity:0;animation:lightning-trace 8s ease-in-out infinite}
+.season-lightning .lightning-right{right:0;top:90px;animation-delay:-1.2s}
+.season-lightning .lightning-left{left:0;bottom:7%;transform:scaleX(-1);animation-delay:-5s}
+.season-lightning path{stroke-dasharray:100;stroke-dashoffset:100;animation:lightning-draw 8s ease-in-out infinite;animation-delay:inherit}
+@keyframes lightning-trace{0%,5%,38%,100%{opacity:0}16%,25%{opacity:.48}}
+@keyframes lightning-draw{0%,5%{stroke-dashoffset:100}20%,35%{stroke-dashoffset:0}45%,100%{stroke-dashoffset:100}}
+:root[data-theme="doomsday"]:not([data-animations="off"]) #authScreen .al::before{animation:doom-glow 4s ease-in-out infinite alternate}
+:root[data-theme="doomsday"]:not([data-animations="off"]) .season-badge::after{animation:doom-glow 4s ease-in-out infinite alternate}
+@keyframes doom-glow{from{opacity:.45;filter:drop-shadow(0 0 2px #4ebd61)}to{opacity:1;filter:drop-shadow(0 0 8px #4ebd61)}}
+@media(max-width:600px){.season-lights i:nth-child(even){display:none}.season-lightning svg{width:78px;opacity:.25}}
+@media(prefers-reduced-motion:reduce){.season-lights i{animation:none!important}:root[data-theme="doomsday"] .season-lightning{display:none!important}:root[data-theme="doomsday"] #authScreen .al::before,:root[data-theme="doomsday"] .season-badge::after{animation:none!important}}
+@media print{.season-lights,.season-lightning{display:none!important}}
+/* Keep lightning at the page edges, clear of primary form controls. */
+.season-lightning svg{width:clamp(70px,8vw,110px)}
+.season-lightning .lightning-right{top:64px}
+.season-lightning .lightning-left{bottom:0}
+@media(max-width:600px){
+ .season-lightning svg{width:52px}
+ .season-lightning .lightning-left{display:none}
+ .season-lights i:nth-child(8n+1){--bulb:#e85150}
+ .season-lights i:nth-child(8n+3){--bulb:#eec866}
+ .season-lights i:nth-child(8n+5){--bulb:#5bb981}
+ .season-lights i:nth-child(8n+7){--bulb:#86baf0}
+}
+/* The Christmas loading screen is briefly interrupted by Doom. */
+.boot-intrusion{display:none;position:absolute;inset:0;pointer-events:none;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 38%,#245b30,#06160d 75%);opacity:0}
+.boot-intrusion img{width:clamp(155px,25vw,260px);height:auto;filter:drop-shadow(0 0 28px rgba(93,255,105,.5))}
+:root[data-theme="christmas"]:not([data-animations="off"]) .boot-intrusion{display:flex;animation:boot-intrusion 3.3s ease-in-out both}
+:root[data-theme="christmas"]:not([data-animations="off"]) .boot-intrusion img{animation:boot-doom 3.3s ease-in-out both}
+:root[data-theme="christmas"]:not([data-animations="off"]) .boot-stage,:root[data-theme="christmas"]:not([data-animations="off"]) .boot-copy,:root[data-theme="christmas"]:not([data-animations="off"]) .boot-progress,:root[data-theme="christmas"]:not([data-animations="off"]) #boot p{animation:boot-school-glitch 3.3s ease-in-out both}
+@keyframes boot-intrusion{0%,26%{opacity:0}38%,64%{opacity:1}79%,100%{opacity:0}}
+@keyframes boot-doom{0%,29%{opacity:0;transform:scale(.92)}38%{opacity:.9;transform:scale(1)}48%{opacity:.83;transform:translateX(4px) scale(1.02);filter:drop-shadow(-5px 0 #70e988)}56%{opacity:.95;transform:translateX(-4px) scale(1.02);filter:drop-shadow(5px 0 #b5ff9b)}65%{opacity:.85;transform:translateX(0) scale(1.04)}79%,100%{opacity:0;transform:scale(1.06)}}
+@keyframes boot-school-glitch{0%,27%,80%,100%{opacity:1;transform:translateX(0)}38%,64%{opacity:.08;transform:translateX(3px)}50%{opacity:.12;transform:translateX(-3px)}}
+/* A compact, text-based Avengers-versus-Doom roster in the Doomsday dashboard. */
+.doom-battle{display:none}
+:root[data-theme="doomsday"] .doom-battle{display:block;position:relative;overflow:hidden;margin:0 0 16px;padding:18px 22px;color:#ecf9e8;border:1px solid #326843;border-radius:12px;background:linear-gradient(115deg,#0a1c13,#133a22 65%,#071c0f)}
+.doom-battle-heading{display:flex;align-items:center;gap:12px;font-size:12px;font-weight:700;letter-spacing:.13em;color:#c6e9c2}
+.doom-battle-versus{color:#95ec8d}
+.doom-battle-body{display:flex;align-items:center;gap:16px;margin-top:12px}
+.doom-battle-roster{display:flex;flex-wrap:wrap;gap:7px;flex:1}
+.doom-battle-roster span{padding:5px 8px;border:1px solid rgba(181,231,177,.25);border-radius:4px;background:rgba(255,255,255,.06);font-size:11px;letter-spacing:.04em;font-weight:600}
+.doom-battle-energy{color:#9df192;font-size:25px;text-shadow:0 0 12px #4be569}
+.doom-battle-body img{width:60px;height:60px;object-fit:contain;filter:drop-shadow(0 0 10px rgba(83,220,100,.4))}
+:root[data-theme="doomsday"]:not([data-animations="off"]) .doom-battle-energy{animation:doom-glow 4s ease-in-out infinite alternate}
+@media(max-width:600px){:root[data-theme="doomsday"] .doom-battle{padding:15px 16px}.doom-battle-heading{gap:8px;font-size:10px}.doom-battle-body{gap:8px}.doom-battle-roster span{font-size:10px;padding:4px 6px}.doom-battle-body img{width:45px;height:45px}}
+@media(prefers-reduced-motion:reduce){.boot-intrusion{display:none!important}.boot-stage,.boot-copy,.boot-progress,#boot p,.doom-battle-energy{animation:none!important}}
+@media print{.boot-intrusion,.doom-battle{display:none!important}}

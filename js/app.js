@@ -464,7 +464,11 @@ SMC.app = (function () {
             }
             updateSearchVisibility();
         });
-        function finishBoot() { document.getElementById('boot').classList.add('gone'); }
+        function finishBoot() {
+            var screen = document.getElementById('boot');
+            if (window.SMCSeasonBoot) window.SMCSeasonBoot.finish(screen);
+            else screen.classList.add('gone');
+        }
         if (api.getToken()) {
             api.me().then(function (u) { finishBoot(); boot(u); })
                 .catch(function () { api.clearToken(); finishBoot(); showScreen('authScreen'); loadPublicStats(); });

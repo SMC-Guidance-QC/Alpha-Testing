@@ -22,8 +22,8 @@
 <link rel="stylesheet" href="css/pro-ui.css?v=20261012r45">
 <link rel="stylesheet" href="css/topbar-only.css?v=20261012r45">
 <link rel="stylesheet" href="css/themes.css?v=20261012r45">
-<link rel="stylesheet" href="css/seasonal-modern.css?v=20261207season2">
-<script src="js/theme-init.js?v=20261207season1"></script>
+<link rel="stylesheet" href="css/seasonal-modern.css?v=20261207season6">
+<script src="js/theme-init.js?v=20261207season6"></script>
 <meta name="theme-color" content="#002B6B">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -33,14 +33,18 @@
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon-180.png">
 </head>
 <body>
+<div class="season-lights" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="season-lightning" aria-hidden="true"><svg viewBox="0 0 160 250" class="lightning-right" focusable="false"><path pathLength="100" d="M100 -5 L69 62 L94 77 L47 148 L69 160 L26 248"/><path pathLength="100" d="M70 63 L36 93 L25 133"/></svg><svg viewBox="0 0 160 250" class="lightning-left" focusable="false"><path pathLength="100" d="M105 -5 L75 61 L94 75 L50 145 L72 155 L31 250"/><path pathLength="100" d="M52 145 L22 170 L14 198"/></svg></div>
 <div class="season-snow" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 
 <div id="boot">
+<div class="boot-intrusion" aria-hidden="true"><img src="assets/doom-mask.svg" alt=""></div>
 <div class="boot-stage" aria-hidden="true"><div class="boot-orbit"></div><div class="boot-medallion"><img src="assets/logo.jpg" onerror="this.style.display='none'" alt=""></div></div>
 <div class="boot-copy"><strong>Stella Maris College</strong><span>GUIDANCE CENTER</span></div>
 <div class="boot-progress" aria-hidden="true"><span></span></div>
 <p role="status">Loading your workspace…</p>
 </div>
+<script src="js/season-boot.js?v=20261207season6"></script>
 
 <div id="authScreen" class="screen">
 <div class="al">
@@ -214,6 +218,10 @@ Authentication and student data are handled by a secure server. No passwords, re
 
 <div id="dashView">
 <span class="season-badge season-badge-mobile-dashboard" data-season-label hidden></span>
+<div class="doom-battle" aria-label="Avengers versus Doctor Doom: Iron Man, Captain America, Thor, Hulk, Black Widow, and Hawkeye unite against Doom.">
+<div class="doom-battle-heading"><span>AVENGERS ASSEMBLE</span><span class="doom-battle-versus">VS</span><span>DOCTOR DOOM</span></div>
+<div class="doom-battle-body"><div class="doom-battle-roster"><span>IRON MAN</span><span>CAPTAIN AMERICA</span><span>THOR</span><span>HULK</span><span>BLACK WIDOW</span><span>HAWKEYE</span></div><div class="doom-battle-energy" aria-hidden="true">⚡</div><img src="assets/doom-mask.svg" alt="" aria-hidden="true"></div>
+</div>
 <a class="gform-cta" href="https://forms.gle/4nTMJkpNAazQ8K2p6" target="_blank" rel="noopener noreferrer">
 <div class="gform-cta-ic"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9 2h6a2 2 0 0 1 2 2v1h1a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h1V4a2 2 0 0 1 2-2z"/><path d="M9 5h6"/><path d="M9 12l2 2 4-4"/></svg></div>
 <div class="gform-cta-tx"><div class="gform-cta-t">Session Notes Google Form</div><div class="gform-cta-s">Open the official Google Form to record a new counseling session note.</div></div>
@@ -504,7 +512,7 @@ Save PDF</button>
 <div class="set-sec">
 <div class="set-sec-title"><div><h3>Appearance</h3><p class="set-hint">Automatic follows the season in Philippine time. Choose a theme to override it on this device.</p></div><span class="set-new">New</span></div>
 <div class="theme-grid" id="themeChoices" role="radiogroup" aria-label="Website theme">
-<button class="theme-card theme-auto" type="button" role="radio" aria-checked="false" data-theme-choice="auto"><span class="theme-preview tp-auto"><i></i><i></i><i></i></span><span class="theme-card-copy"><strong>Automatic seasons</strong><small>Doomsday: Dec 1–24, 2026 · Christmas: December</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
+<button class="theme-card theme-auto" type="button" role="radio" aria-checked="false" data-theme-choice="auto"><span class="theme-preview tp-auto"><i></i><i></i><i></i></span><span class="theme-card-copy"><strong>Automatic seasons</strong><small>Christmas: December · Doomsday: manual choice</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
 <button class="theme-card" id="themeWood" type="button" role="radio" aria-checked="false" data-theme-choice="wood"><span class="theme-preview tp-wood"><i></i><i></i><i></i></span><span class="theme-card-copy"><strong>Wood &amp; Navy</strong><small>Warm, focused default</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
 <button class="theme-card" type="button" role="radio" aria-checked="false" data-theme-choice="light"><span class="theme-preview tp-light"><i></i><i></i><i></i></span><span class="theme-card-copy"><strong>Classic Light</strong><small>Clean and familiar</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
 <button class="theme-card" type="button" role="radio" aria-checked="false" data-theme-choice="dark"><span class="theme-preview tp-dark"><i></i><i></i><i></i></span><span class="theme-card-copy"><strong>Classic Dark</strong><small>Dark mode for Classic Light</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
@@ -513,7 +521,7 @@ Save PDF</button>
 <button class="theme-card" type="button" role="radio" aria-checked="false" data-theme-choice="christmas"><span class="theme-preview tp-christmas"><i></i><i></i><i></i></span><span class="theme-card-copy"><strong>Christmas</strong><small>Festive red and falling snow</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
 <button class="theme-card" type="button" role="radio" aria-checked="false" data-theme-choice="doomsday"><span class="theme-preview tp-doomsday"><i></i><i></i><i></i></span><span class="theme-card-copy"><strong>Avengers: Doomsday</strong><small>Armored green and lightning</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
 </div>
-<div class="set-row set-animation-row"><div><strong>Theme animations</strong><span>Show moving petals, leaves, glows, and subtle theme ambience.</span></div><button class="set-switch" id="setAnimations" type="button" role="switch" aria-checked="true" aria-label="Theme animations"><span class="set-knob" aria-hidden="true"></span></button></div>
+<div class="set-row set-animation-row"><div><strong>Theme animations</strong><span>Show seasonal effects such as snowfall, lightning, and glowing lights.</span></div><button class="set-switch" id="setAnimations" type="button" role="switch" aria-checked="true" aria-label="Theme animations"><span class="set-knob" aria-hidden="true"></span></button></div>
 <div class="set-update-row"><div><strong>Major update tour</strong><span>See the new taskbar and learn where to switch themes.</span></div><button class="set-tour-btn" id="setReplayTour" type="button">Replay tour</button></div>
 </div>
 <div class="set-sec">
@@ -580,7 +588,7 @@ Save PDF</button>
 <script src="js/routine.js?v=20261012r45"></script>
 <script src="js/schedule.js?v=20261012r45"></script>
 <script src="js/cmd.js?v=20261207clean1"></script>
-<script src="js/app.js?v=20261207clean1"></script>
+<script src="js/app.js?v=20261207season6"></script>
 <script src="js/pwa.js?v=20261012r45"></script>
 
 </body>

@@ -17,7 +17,6 @@
   }
   function automaticTheme(now) {
     var date = manilaDate(now || new Date());
-    if (date.year === 2026 && date.month === 12 && date.day <= 24) return 'doomsday';
     if (date.month === 12) return 'christmas';
     var previous = read('smc-theme');
     return BASE.indexOf(previous) >= 0 ? previous : 'light';
