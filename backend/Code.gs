@@ -2737,9 +2737,9 @@ function handleBuildK2ManualResults(session, p) {
 // ---------------------------------------------------------------------------
 // One-row Kinder-Grade 2 teacher/subject batches
 // ---------------------------------------------------------------------------
-var K2_BATCH_HEADERS = ['id','teacher','subject','schoolYear','papersJson','paperCount',
+var K2_BATCH_HEADERS = ['id','teacher','subject','schoolYear','evalSet','googleFormUrl','papersJson','paperCount',
     'cleanlinessAvg','disciplineAvg','masteryAvg','personalityAvg','overallAvg',
-    'evalSet','googleFormUrl','encodedBy','createdAt','updatedAt','pdfUrl','resultUrl','gradeLevel','section'];
+    'encodedBy','createdAt','updatedAt','pdfUrl','resultUrl','gradeLevel','section'];
 function k2BatchSheet() {
     var sh=sheetOrCreate('K2 Manual Batches',K2_BATCH_HEADERS),head=sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0];
     // Append only missing fields; never move or overwrite existing saved columns.
@@ -2798,9 +2798,9 @@ function handleSaveK2Batch(session,p){
     var id=String(p.id||'').trim(),rowNo=0,created=now,encoded=session.username,pdfUrl='',resultUrl='';
     if(id){for(var r=1;r<v.length;r++)if(String(v[r][c.id]||'')===id){rowNo=r+1;created=String(v[r][c.createdAt]||now);encoded=String(v[r][c.encodedBy]||session.username);pdfUrl=String(v[r][c.pdfUrl]||'');resultUrl=String(v[r][c.resultUrl]||'');break;}if(!rowNo)throw httpError('Batch to update was not found.','NOT_FOUND');}
     else{id=Utilities.getUuid();rowNo=sh.getLastRow()+1;}
-    var map={id:id,teacher:teacher,subject:subject,schoolYear:year,gradeLevel:gradeLevel,section:section,papersJson:JSON.stringify(papers),paperCount:papers.length,
+    var map={id:id,teacher:teacher,subject:subject,schoolYear:year,evalSet:p.evalSet||'',googleFormUrl:p.googleFormUrl||'',gradeLevel:gradeLevel,section:section,papersJson:JSON.stringify(papers),paperCount:papers.length,
         cleanlinessAvg:res.cleanlinessAvg,disciplineAvg:res.disciplineAvg,masteryAvg:res.masteryAvg,personalityAvg:res.personalityAvg,overallAvg:res.overallAvg,
-        evalSet:p.evalSet||'',googleFormUrl:p.googleFormUrl||'',encodedBy:encoded,createdAt:created,updatedAt:now,pdfUrl:pdfUrl,resultUrl:resultUrl};
+        encodedBy:encoded,createdAt:created,updatedAt:now,pdfUrl:pdfUrl,resultUrl:resultUrl};
     var row=v[0].map(function(h){var x=map[h]===undefined?(rowNo<=v.length?v[rowNo-1][c[h]]:''):map[h];return typeof x==='string'&&h!=='papersJson'?k2SafeCell(x):x;});
     sh.getRange(rowNo,1,1,row.length).setValues([row]);return k2ClientBatch(k2BatchEntry(row,c,rowNo));
 }
@@ -2811,7 +2811,7 @@ function k2UpdateBatchLink(batch,header,value){var sh=k2BatchSheet(),v=sh.getDat
 function handleCompileK2SavedBatchPdf(session,p){var b=k2FindBatch(p&&p.id),result=k2MakePaperPdf(k2BatchPaperEntries(b),false);k2UpdateBatchLink(b,'pdfUrl',result.driveUrl);return result;}
 function handleBuildK2SavedBatchResults(session,p){
     var b=k2FindBatch(p&&p.id),compiled=k2TeacherRecords([b],b.teacher,b.schoolYear),notes=[],folder=k2TeacherOutputFolder(b.teacher);
-    var fileName=evalSlug(b.teacher)+'_KINDER_GRADE_2_'+evalSlug(b.subject)+'_'+evalSlug(b.schoolYear)+'_'+evalSlug(b.section||'NO_SECTION')+'_'+evalSlug(b.evalSet||'')+'_'+evalSlug(b.googleFormUrl||'')+'_'+evalSlug(b.id);
+    var fileName=evalSlug(b.teacher)+'_KINDER_GRADE_2_'+evalSlug(b.subject)+'_'+evalSlug(b.schoolYear)+'_'+evalSlug(b.section||'NO_SECTION')+'_'+evalSlug(b.id)+'_'+evalSlug(b.evalSet||'evalset');
     compiled.records.forEach(function(record){record.reportBaseName=fileName+'_REPORT';});
     if(compiled.records.some(function(record){return record.missingSection;}))notes.push('This older batch has no section. Open it, enter its section, save, and rebuild.');
     var result=evalWriteWorkbook(evalTemplateFileId(),'kinderg2',compiled.records,fileName,folder,notes,{expandStudentColumns:true});
