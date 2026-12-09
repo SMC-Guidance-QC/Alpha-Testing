@@ -1,7 +1,7 @@
 "use strict";
 window.SMC = window.SMC || {};
 SMC.featureTour = (function () {
-    var user = null, step = 0, timer = null, retries = [], origin = 'dashboard', priorFocus = null, wasSidebarOpen = false, wasPickerOpen = false;
+    var user = null, step = 0, timer = null, retries = [], origin = 'dashboard', priorFocus = null, wasSidebarOpen = false, wasPickerOpen = false, required = false;
     var steps = [
         { title: 'A quick look around', text: 'Let’s visit the new features together. Use Next and Back to move around the website.', target: '#navDash', view: 'dashboard', nav: true },
         { title: 'Teachers Evaluation', text: 'This tab brings your online workbooks and paper evaluations together.', target: '#navEval', view: 'dashboard', nav: true },
@@ -64,10 +64,10 @@ SMC.featureTour = (function () {
         if (s.settings && SMC.settings) SMC.settings.open(user);
         var canDoom = s.doom && window.SMCTheme && SMCTheme.available('doomsday');
         if (canDoom && SMCTheme.startPreview('doomsday')) el('featureWalkDoom').classList.add('on');
-        el('featureTourCount').textContent = 'GUIDED TOUR  ·  ' + (step + 1) + ' / ' + steps.length;
+        el('featureTourCount').textContent = (required ? 'REQUIRED TOUR  ·  ' : 'GUIDED TOUR  ·  ') + (step + 1) + ' / ' + steps.length;
         el('featureTourProgress').style.width = ((step + 1) / steps.length * 100) + '%';
         el('featureTourTitle').textContent = s.title;
-        el('featureTourText').textContent = s.doom && !canDoom ? 'The limited-time Doomsday theme ended on December 24, 2026. Your theme remains unchanged.' : s.text;
+        el('featureTourText').textContent = s.doom && !canDoom ? 'The limited-time Doomsday theme ended on December 24, 2026. Your theme remains unchanged.' : (required && step === 0 ? 'Please complete this first walkthrough. Use Next and Back to explore the website.' : s.text);
         el('featureTourBack').disabled = step === 0;
         el('featureTourNext').innerHTML = step === steps.length - 1 ? 'Finish <span aria-hidden="true">✓</span>' : 'Next <span aria-hidden="true">→</span>';
         var target = document.querySelector(canDoom ? s.target : (s.doom ? '[data-theme-choice="auto"]' : s.target));
@@ -84,9 +84,12 @@ SMC.featureTour = (function () {
         var overlay = el('featureWalkthrough'); if (!user || !overlay || !overlay.hidden) return;
         clearTimeout(timer); priorFocus = document.activeElement; origin = SMC.app && SMC.app.getCurrentView ? SMC.app.getCurrentView() : 'dashboard';
         wasSidebarOpen = !!(el('sidebar') && el('sidebar').classList.contains('expanded')); wasPickerOpen = !!el('evalTermPickerOverlay');
+        required = !seen();
+        el('featureTourClose').hidden = required; el('featureTourSkip').hidden = required;
         step = 0; overlay.hidden = false; paint(); el('featureTourNext').focus();
     }
-    function close(mark, loggingOut) {
+    function close(mark, loggingOut, completed) {
+        if (required && !loggingOut && !completed) return;
         clearTimeout(timer); clearRetries(); var overlay = el('featureWalkthrough');
         if (!overlay || overlay.hidden) return;
         if (mark) markSeen();
@@ -112,13 +115,13 @@ SMC.featureTour = (function () {
     }
     function bind() {
         el('featureTourBack').onclick = function (e) { e.stopPropagation(); if (step > 0) { step--; paint(); } };
-        el('featureTourNext').onclick = function (e) { e.stopPropagation(); if (step < steps.length - 1) { step++; paint(); } else close(true, false); };
+        el('featureTourNext').onclick = function (e) { e.stopPropagation(); if (step < steps.length - 1) { step++; paint(); } else close(true, false, true); };
         el('featureTourClose').onclick = el('featureTourSkip').onclick = function (e) { e.stopPropagation(); close(true, false); };
         document.addEventListener('keydown', function (e) {
             if (el('featureWalkthrough').hidden) return;
             if (e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); close(true, false); }
             if (e.key === 'Tab') {
-                var buttons = Array.from(el('featureWalkCard').querySelectorAll('button:not(:disabled)'));
+                var buttons = Array.from(el('featureWalkCard').querySelectorAll('button:not(:disabled):not([hidden])'));
                 var first = buttons[0], last = buttons[buttons.length - 1];
                 if (e.shiftKey && (document.activeElement === first || !el('featureWalkCard').contains(document.activeElement))) { e.preventDefault(); last.focus(); }
                 else if (!e.shiftKey && (document.activeElement === last || !el('featureWalkCard').contains(document.activeElement))) { e.preventDefault(); first.focus(); }

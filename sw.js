@@ -1,6 +1,6 @@
 /* SMC Guidance Center - service worker (PWA app shell) */
 "use strict";
-var CACHE = 'smc-alpha-christmas-tree-v1-20261207';
+var CACHE = 'smc-alpha-required-tour-v1-20261207';
 var CORE = [
   './',
   './index.html',
