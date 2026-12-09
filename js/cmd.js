@@ -50,7 +50,6 @@ SMC.cmd = (function () {
             case 'unlock': return doUnlock(args);
             case 'lock': return doLock();
             case 'maintenance': case 'maint': return doMaint(args);
-            case 'clearmessages': case 'clearchat': return doClearMessages();
             case 'admin': return goAdmin();
             case 'incidents': return goView('incidents');
             case 'setmax': return doSetMax(args);
@@ -71,7 +70,6 @@ SMC.cmd = (function () {
             '  lock                 (admin) lock the whole website',
             '  maintenance <msg>    (admin) lock the WHOLE site (everyone, incl. admins) with a message',
             '  maintenance off <code>  lift maintenance using the secret passcode (no login needed)',
-            '  clearmessages        (admin) delete ALL chat messages for everyone',
             '  admin                (admin) open Staff & Access',
             '  incidents            open the Incident Reports section',
             '  setmax <n>           (admin) set max failed-login attempts',
@@ -160,12 +158,6 @@ SMC.cmd = (function () {
             line('Maintenance mode ON. EVERYONE (including admins) is now locked out.', 'ok');
             line('To get back in: maintenance off <code>', 'sys');
         }).catch(function (e) { line(e.message || 'Failed.', 'err'); });
-    }
-    function doClearMessages() {
-        var u = curUser();
-        if (!(u && u.role === 'admin')) return line('Admin sign-in required to clear messages.', 'err');
-        if (!window.confirm('Delete ALL chat messages for everyone? This cannot be undone.')) return line('Cancelled.', 'sys');
-        api.clearMessages().then(function () { line('All chat messages have been deleted.', 'ok'); }).catch(function (e) { line(e.message || 'Failed.', 'err'); });
     }
     function goAdmin() {
         var u = curUser();

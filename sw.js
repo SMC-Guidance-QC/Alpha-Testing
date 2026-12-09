@@ -1,6 +1,6 @@
 /* SMC Guidance Center - service worker (PWA app shell) */
 "use strict";
-var CACHE = 'smc-alpha-evaluation-sets-manage-20261207';
+var CACHE = 'smc-alpha-clean-20261207';
 var CORE = [
   './',
   './index.html',
@@ -9,7 +9,6 @@ var CORE = [
   './css/eval-built.css',
   './css/drive-folder.css',
   './css/classlists.css',
-  './css/chat.css',
   './css/pro-ui.css',
   './css/topbar-only.css',
   './css/themes.css',

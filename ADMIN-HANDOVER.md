@@ -3,7 +3,7 @@
 ## Components
 - Static frontend with no embedded student or staff-schedule data.
 - Google Apps Script backend in `backend/`.
-- Private Sheet containing Users, Records, ClassLists, Schedules, Evaluations, Incidents, Messages, and supporting tabs.
+- Private Sheet containing Users, Records, ClassLists, Schedules, Evaluations, Incidents, and supporting tabs.
 
 ## Setup
 1. Import the two private CSV migration files into matching Sheet tabs.

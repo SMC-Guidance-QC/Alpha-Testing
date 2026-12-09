@@ -1,39 +1,6 @@
 "use strict";
-/* ============================================================================
- *  SMC GUIDANCE - BACKEND (Code.gs)
- *  Patched build: security fixes (issues 1-5) + non-technical admin helpers.
- *
- *  NEW ADMIN, NOT A PROGRAMMER? READ THIS FIRST:
- *  You almost never touch this file. Everyday admin work (adding/removing
- *  counselors, unlocking the site, maintenance mode, share links, etc.) is
- *  ALL done from the website itself - see ADMIN-HANDOVER.md in the download.
- *
- *  You only open this file for three rare jobs:
- *    1) First-time setup on a new Google account -> run  oneClickSetup()
- *    2) Checking everything is healthy           -> run  healthCheck()
- *    3) Resetting a lost admin password          -> run  resetAdmin()
- *  AFTER ANY CHANGE HERE YOU MUST REDEPLOY:
- *  Deploy > Manage deployments > edit the Web app > Version: New version > Deploy.
- *  (Full steps: HOW-TO-FIX-ONLINE-SAVING.md)
- *
- *  SCRIPT PROPERTIES used (Project Settings > Script properties):
- *    SHEET_ID        (required) the private Google Sheet's id
- *    REG_CODE        (required) staff registration code
- *    SESSION_SECRET  (required) auto-created by oneClickSetup() - signs logins
- *    PEPPER          (required) auto-created by oneClickSetup() - password pepper
- *    SESSION_TTL_H   (optional) login length in hours (default 4)
- *    MAX_ATTEMPTS    (optional) failed logins before the site locks (default 10)
- *    UNLOCK_CODE     (optional) code to lift a site lock (falls back to REG_CODE)
- *    MAINT_CODE      (optional) maintenance passcode (falls back to UNLOCK/REG)
- *    FORMS_FOLDER_ID (optional) Drive folder scanned for evaluation forms
- *    MAIL_FROM / MAIL_FROM_NAME / MAIL_REPLY_TO (optional) outgoing email identity
- *    SHARE_TTL_DAYS  (optional) how long share links live (default 7)
- *  NEVER share PEPPER or SESSION_SECRET. They live only here.
- * ========================================================================== */
-// One-click first-time setup for a NEW admin on a NEW Google account.
-// Safe to run repeatedly: it only fills in what is MISSING and will NOT
-// overwrite existing secrets (changing PEPPER/SESSION_SECRET would log
-// everyone out and invalidate stored passwords). Run it, then read View > Logs.
+// SMC Guidance backend. Script secrets must remain in Script Properties.
+// Initializes missing defaults without overwriting existing secrets.
 function oneClickSetup() {
     var p = props();
     var made = [];
@@ -43,13 +10,11 @@ function oneClickSetup() {
     if (!p.getProperty('MAX_ATTEMPTS')) { p.setProperty('MAX_ATTEMPTS', '10'); made.push('MAX_ATTEMPTS'); }
     if (!p.getProperty('SHARE_TTL_DAYS')) { p.setProperty('SHARE_TTL_DAYS', '7'); made.push('SHARE_TTL_DAYS'); }
     Logger.log(made.length ? ('Created defaults for: ' + made.join(', ')) : 'All secrets already existed - nothing changed.');
-    Logger.log('STILL REQUIRED (set these yourself in Script Properties if missing):');
-    Logger.log('  SHEET_ID = ' + (p.getProperty('SHEET_ID') ? 'set' : '>>> MISSING - paste your Google Sheet id'));
-    Logger.log('  REG_CODE = ' + (p.getProperty('REG_CODE') ? 'set' : '>>> MISSING - choose a staff registration code'));
-    Logger.log('Next: run healthCheck(), then seed the admin with resetAdmin().');
-    return 'Setup done. Open View > Logs to read the results.';
+    Logger.log('SHEET_ID: ' + (p.getProperty('SHEET_ID') ? 'set' : 'missing'));
+    Logger.log('REG_CODE: ' + (p.getProperty('REG_CODE') ? 'set' : 'missing'));
+    return 'Setup complete.';
 }
-// Plain-language health report. Run it, then read View > Logs.
+// Report backend configuration and account health.
 function healthCheck() {
     var p = props();
     function yn(k) { return p.getProperty(k) ? 'OK' : 'MISSING'; }
@@ -69,7 +34,7 @@ function healthCheck() {
     } catch (e) {
         Logger.log('>>> Could not read the Users sheet: ' + e.message);
     }
-    return 'Health check complete. Open View > Logs.';
+    return 'Health check complete.';
 }
 var FIELD_MAP = {
     name: 1, grade: 2, age: 3, sex: 4, referralSource: 5, teacherReferral: 6,
@@ -181,21 +146,9 @@ function doPost(e) {
             case 'listSchedules': return ok(handleListSchedules(requireAuth(session)));
             case 'saveRoutine': return ok(handleSaveRoutine(requireAuth(session), payload));
             case 'saveRoutineBulk': return ok(handleSaveRoutineBulk(requireAuth(session), payload));
-            case 'chatPoll': return ok(handleChatPoll(requireAuth(session)));
-            case 'getThread': return ok(handleGetThread(requireAuth(session), payload));
-            case 'sendMessage': return ok(handleSendMessage(requireAuth(session), payload));
-            case 'chatDirectory': return ok(handleChatDirectory(requireAuth(session)));
-            case 'chatBroadcast': return ok(handleChatBroadcast(requireStaff(session), payload));
-            case 'deleteMessage': return ok(handleDeleteMessage(requireStaff(session), payload));
-            case 'setChatMute': return ok(handleSetChatMute(requireStaff(session), payload));
-            case 'setPresenceMode': return ok(handleSetPresenceMode(requireStaff(session), payload));
-            case 'setPublicKey': return ok(handleSetPublicKey(requireAuth(session), payload));
-            case 'getPublicKey': return ok(handleGetPublicKey(requireAuth(session), payload));
-            case 'unsendMessage': return ok(handleUnsendMessage(requireAuth(session), payload));
             case 'getSiteMaint': return ok(handleGetSiteMaint());
             case 'setSiteMaint': return ok(handleSetSiteMaint(requireAdmin(session), payload));
             case 'maintOff': return ok(handleMaintOff(payload));
-            case 'clearMessages': return ok(handleClearMessages(requireAdmin(session)));
             case 'createShare': return ok(handleCreateShare(requireStaff(session), payload));
             case 'getShared': return ok(handleGetShared(payload));
             case 'listShares': return ok(handleListShares(requireStaff(session)));
@@ -280,12 +233,6 @@ function handleMaintOff(p) {
     var m = { on: false, message: '', by: 'passcode', ts: new Date().toISOString() };
     props().setProperty('SITE_MAINT', JSON.stringify(m));
     return { on: false };
-}
-function handleClearMessages(session) {
-    var sh = messageSheet();
-    var last = sh.getLastRow();
-    if (last > 1) sh.getRange(2, 1, last - 1, sh.getLastColumn()).clearContent();
-    return { cleared: true };
 }
 var PROFILE_HEADERS = ['username', 'name', 'role', 'notes', 'photo', 'updatedAt'];
 function profileSheet() { return sheetOrCreate('Profiles', PROFILE_HEADERS); }
@@ -516,312 +463,6 @@ function handleListSchedules(session) {
  return {schedules:out};
 }
 
-var PRESENCE_HEADERS = ['username', 'lastSeen'];
-var MESSAGE_HEADERS = ['id', 'from', 'to', 'text', 'ts', 'readAt', 'kind'];
-function presenceSheet() { return sheetOrCreate('Presence', PRESENCE_HEADERS); }
-function messageSheet() { return sheetOrCreate('Messages', MESSAGE_HEADERS); }
-function isStaffRoleName(role) { return role === 'admin' || role === 'co-admin'; }
-function presenceMillis(v) {
-    if (v instanceof Date) return v.getTime();
-    if (v === 0 || v) {
-        var s = String(v).trim();
-        if (!s) return 0;
-        if (/^\d+$/.test(s)) return Number(s);
-        var t = new Date(s).getTime();
-        return isNaN(t) ? 0 : t;
-    }
-    return 0;
-}
-function touchPresence(username) {
-    var sh = presenceSheet();
-    var vals = sh.getDataRange().getValues();
-    var now = Date.now();
-    for (var r = 1; r < vals.length; r++) {
-        if (String(vals[r][0] || '').toLowerCase() === String(username).toLowerCase()) {
-            sh.getRange(r + 1, 2).setValue(now);
-            return;
-        }
-    }
-    sh.appendRow([username, now]);
-}
-function readPresence() {
-    var sh = presenceSheet();
-    var vals = sh.getDataRange().getValues();
-    var map = {};
-    for (var r = 1; r < vals.length; r++) {
-        var u = String(vals[r][0] || '').trim();
-        if (u) map[u.toLowerCase()] = presenceMillis(vals[r][1]);
-    }
-    return map;
-}
-function handleChatPoll(session) {
-    var me = session.username;
-    touchPresence(me);
-    var meIsStaff = isStaffRole(session.role);
-    var users = readUsers();
-    var pres = readPresence();
-    var flags = readChatFlags();
-    var msgs = messageSheet().getDataRange().getValues();
-    var now = Date.now();
-    var contacts = [];
-    var totalUnread = 0;
-    for (var i = 0; i < users.length; i++) {
-        var u = users[i];
-        if (String(u.username).toLowerCase() === String(me).toLowerCase()) continue;
-        if (!meIsStaff && isStaffRole(u.role)) continue;
-        var unread = 0, lastTs = '', lastText = '';
-        for (var r = 1; r < msgs.length; r++) {
-            var f = String(msgs[r][1] || ''), t = String(msgs[r][2] || '');
-            var involves = (f === me && t === u.username) || (f === u.username && t === me);
-            if (!involves) continue;
-            var ts = String(msgs[r][4] || '');
-            if (ts > lastTs) { lastTs = ts; lastText = String(msgs[r][3] || ''); }
-            if (f === u.username && t === me && !String(msgs[r][5] || '').trim()) unread++;
-        }
-        totalUnread += unread;
-        var ms = pres[String(u.username).toLowerCase()] || 0;
-        var online = ms ? (now - ms < 120000) : false;
-        var lastSeenIso = ms ? new Date(ms).toISOString() : '';
-        var fl = flags[String(u.username).toLowerCase()] || {};
-        var cmode = fl.mode || (isStaffRole(u.role) ? 'invisible' : 'normal');
-        if (cmode === 'invisible') { online = false; lastSeenIso = ''; }
-        else if (cmode === 'always') { online = true; }
-        contacts.push({ username: u.username, name: u.name, role: u.role, online: !!online, lastSeen: lastSeenIso, unread: unread, lastTs: lastTs, lastText: lastText, muted: !!fl.muted });
-    }
-    contacts.sort(function (a, b) { return String(b.lastTs || '').localeCompare(String(a.lastTs || '')); });
-    var ann = null;
-    for (var ar = 1; ar < msgs.length; ar++) {
-        if (String(msgs[ar][2] || '') === me && String(msgs[ar][6] || '') === 'announcement') {
-            var atext = String(msgs[ar][3] || '');
-            if (!atext) continue;
-            var ats = String(msgs[ar][4] || '');
-            if (!ann || ats > ann.ts) ann = { id: String(msgs[ar][0] || ''), from: String(msgs[ar][1] || ''), text: atext, ts: ats };
-        }
-    }
-    var myFlags = flags[String(me).toLowerCase()] || {};
-    var myMode = myFlags.mode || (isStaffRole(session.role) ? 'invisible' : 'normal');
-    return { me: me, myRole: session.role, myName: session.name || me, myMode: myMode, contacts: contacts, totalUnread: totalUnread, announcement: ann };
-}
-function handleGetThread(session, p) {
-    var me = session.username;
-    touchPresence(me);
-    var withUser = String(p && p.withUser || '').trim();
-    if (!withUser) throw httpError('A conversation partner is required.', 'BAD_REQUEST');
-    var sh = messageSheet();
-    var vals = sh.getDataRange().getValues();
-    var out = [];
-    var toMark = [];
-    var now = new Date().toISOString();
-    for (var r = 1; r < vals.length; r++) {
-        var f = String(vals[r][1] || ''), t = String(vals[r][2] || '');
-        var involves = (f === me && t === withUser) || (f === withUser && t === me);
-        if (!involves) continue;
-        out.push({ id: String(vals[r][0] || ''), from: f, to: t, text: String(vals[r][3] || ''), ts: String(vals[r][4] || ''), mine: f === me, kind: String(vals[r][6] || '') });
-        if (f === withUser && t === me && !String(vals[r][5] || '').trim()) toMark.push(r + 1);
-    }
-    for (var k = 0; k < toMark.length; k++) { sh.getRange(toMark[k], 6).setValue(now); }
-    out.sort(function (a, b) { return String(a.ts || '').localeCompare(String(b.ts || '')); });
-    return { withUser: withUser, messages: out };
-}
-function handleSendMessage(session, p) {
-    var me = session.username;
-    touchPresence(me);
-    var to = String(p && p.to || '').trim();
-    var text = String(p && p.text || '').trim();
-    if (!to) throw httpError('Recipient required.', 'BAD_REQUEST');
-    if (!text) throw httpError('Message cannot be empty.', 'BAD_REQUEST');
-    if (text.length > 8000) text = text.slice(0, 8000);
-    var target = findUser(to);
-    if (!target) throw httpError('That person could not be found.', 'NOT_FOUND');
-    if (String(target.username).toLowerCase() === String(me).toLowerCase()) throw httpError('You cannot message yourself.', 'BAD_REQUEST');
-    var myFlags = readChatFlags()[String(me).toLowerCase()] || {};
-    if (myFlags.muted) throw httpError('You have been muted by an administrator and cannot send messages.', 'FORBIDDEN');
-    var sh = messageSheet();
-    var id = 'm' + Date.now() + Math.floor(Math.random() * 1000);
-    var ts = new Date().toISOString();
-    sh.appendRow([id, me, target.username, text, ts, '', '']);
-    return { id: id, from: me, to: target.username, text: text, ts: ts, mine: true };
-}
-function readProfilePhotos() {
-    var sh = profileSheet();
-    var vals = sh.getDataRange().getValues();
-    if (vals.length < 2) return {};
-    var c = profileCols(vals);
-    var map = {};
-    for (var r = 1; r < vals.length; r++) {
-        var u = String(vals[r][c.username] || '').trim();
-        if (u) map[u.toLowerCase()] = String(vals[r][c.photo] || '');
-    }
-    return map;
-}
-function handleChatDirectory(session) {
-    var me = session.username;
-    var photos = readProfilePhotos();
-    var keys = readChatKeys();
-    var users = readUsers();
-    var out = [];
-    for (var i = 0; i < users.length; i++) {
-        var u = users[i];
-        if (String(u.username).toLowerCase() === String(me).toLowerCase()) continue;
-        out.push({ username: u.username, name: u.name, role: u.role, photo: photos[String(u.username).toLowerCase()] || '', pubKey: keys[String(u.username).toLowerCase()] || '' });
-    }
-    return { users: out, mePhoto: photos[String(me).toLowerCase()] || '', myKey: keys[String(me).toLowerCase()] || '' };
-}
-var CHATFLAG_HEADERS = ['username', 'muted', 'presenceMode', 'updatedAt'];
-function chatFlagSheet() { return sheetOrCreate('ChatFlags', CHATFLAG_HEADERS); }
-function readChatFlags() {
-    var sh = chatFlagSheet();
-    var vals = sh.getDataRange().getValues();
-    var map = {};
-    for (var r = 1; r < vals.length; r++) {
-        var u = String(vals[r][0] || '').trim();
-        if (!u) continue;
-        map[u.toLowerCase()] = { muted: String(vals[r][1] || '').toUpperCase() === 'YES', mode: String(vals[r][2] || '').trim() };
-    }
-    return map;
-}
-function setChatFlag(username, patch) {
-    var sh = chatFlagSheet();
-    var vals = sh.getDataRange().getValues();
-    var now = new Date().toISOString();
-    for (var r = 1; r < vals.length; r++) {
-        if (String(vals[r][0] || '').toLowerCase() === String(username).toLowerCase()) {
-            if (patch.hasOwnProperty('muted')) sh.getRange(r + 1, 2).setValue(patch.muted ? 'YES' : '');
-            if (patch.hasOwnProperty('mode')) sh.getRange(r + 1, 3).setValue(patch.mode);
-            sh.getRange(r + 1, 4).setValue(now);
-            return;
-        }
-    }
-    sh.appendRow([username, patch.muted ? 'YES' : '', patch.mode || 'normal', now]);
-}
-function handleChatBroadcast(session, p) {
-    var me = session.username;
-    var text = String(p && p.text || '').trim();
-    if (!text) throw httpError('Announcement cannot be empty.', 'BAD_REQUEST');
-    if (text.length > 2000) text = text.slice(0, 2000);
-    var to = String(p && p.to || '').trim();
-    var sh = messageSheet();
-    var now = new Date().toISOString();
-    var base = Date.now();
-    var sent = 0;
-    if (to) {
-        var target = findUser(to);
-        if (!target) throw httpError('That person could not be found.', 'NOT_FOUND');
-        sh.appendRow(['a' + base + '_0', me, target.username, text, now, '', 'announcement']);
-        sent = 1;
-    } else {
-        var users = readUsers();
-        for (var i = 0; i < users.length; i++) {
-            var u = users[i];
-            if (String(u.username).toLowerCase() === String(me).toLowerCase()) continue;
-            sh.appendRow(['a' + base + '_' + i, me, u.username, text, now, '', 'announcement']);
-            sent++;
-        }
-    }
-    return { sent: sent };
-}
-function handleDeleteMessage(session, p) {
-    var id = String(p && p.id || '').trim();
-    if (!id) throw httpError('Message id required.', 'BAD_REQUEST');
-    var sh = messageSheet();
-    var vals = sh.getDataRange().getValues();
-    for (var r = 1; r < vals.length; r++) {
-        if (String(vals[r][0] || '') === id) {
-            sh.getRange(r + 1, 4).setValue('');
-            sh.getRange(r + 1, 7).setValue('removed');
-            return { ok: true, id: id };
-        }
-    }
-    throw httpError('Message not found.', 'NOT_FOUND');
-}
-function handleUnsendMessage(session, p) {
-    var id = String(p && p.id || '').trim();
-    if (!id) throw httpError('Message id required.', 'BAD_REQUEST');
-    var me = String(session.username || '').toLowerCase();
-    var sh = messageSheet();
-    var vals = sh.getDataRange().getValues();
-    for (var r = 1; r < vals.length; r++) {
-        if (String(vals[r][0] || '') === id) {
-            if (String(vals[r][1] || '').toLowerCase() !== me) throw httpError('You can only unsend your own messages.', 'FORBIDDEN');
-            sh.getRange(r + 1, 4).setValue('');
-            sh.getRange(r + 1, 7).setValue('removed');
-            return { ok: true, id: id };
-        }
-    }
-    throw httpError('Message not found.', 'NOT_FOUND');
-}
-function handleSetChatMute(session, p) {
-    var username = String(p && p.username || '').trim();
-    if (!username) throw httpError('Username required.', 'BAD_REQUEST');
-    var target = findUser(username);
-    if (!target) throw httpError('User not found.', 'NOT_FOUND');
-    if (isStaffRole(target.role)) throw httpError('You cannot mute a staff member.', 'BAD_REQUEST');
-    var muted = !!(p && p.muted);
-    setChatFlag(target.username, { muted: muted });
-    return { username: target.username, muted: muted };
-}
-function handleAdminThread(session, p) {
-    var a = String(p && p.userA || '').trim();
-    var b = String(p && p.userB || '').trim();
-    if (!a || !b) throw httpError('Two people are required.', 'BAD_REQUEST');
-    if (a.toLowerCase() === b.toLowerCase()) throw httpError('Pick two different people.', 'BAD_REQUEST');
-    var sh = messageSheet();
-    var vals = sh.getDataRange().getValues();
-    var out = [];
-    for (var r = 1; r < vals.length; r++) {
-        var f = String(vals[r][1] || ''), t = String(vals[r][2] || '');
-        var fl = f.toLowerCase(), tl = t.toLowerCase(), al = a.toLowerCase(), bl = b.toLowerCase();
-        var involves = (fl === al && tl === bl) || (fl === bl && tl === al);
-        if (!involves) continue;
-        out.push({ id: String(vals[r][0] || ''), from: f, to: t, text: String(vals[r][3] || ''), ts: String(vals[r][4] || ''), kind: String(vals[r][6] || '') });
-    }
-    out.sort(function (x, y) { return String(x.ts || '').localeCompare(String(y.ts || '')); });
-    return { userA: a, userB: b, messages: out };
-}
-function handleSetPresenceMode(session, p) {
-    var mode = String(p && p.mode || 'normal').trim();
-    if (mode !== 'normal' && mode !== 'invisible' && mode !== 'always') mode = 'normal';
-    setChatFlag(session.username, { mode: mode });
-    return { mode: mode };
-}
-var CHATKEY_HEADERS = ['username', 'publicKey', 'updatedAt'];
-function chatKeySheet() { return sheetOrCreate('ChatKeys', CHATKEY_HEADERS); }
-function readChatKeys() {
-    var sh = chatKeySheet();
-    var vals = sh.getDataRange().getValues();
-    var map = {};
-    for (var r = 1; r < vals.length; r++) {
-        var u = String(vals[r][0] || '').trim();
-        if (u) map[u.toLowerCase()] = String(vals[r][1] || '');
-    }
-    return map;
-}
-function setChatKey(username, publicKey) {
-    var sh = chatKeySheet();
-    var vals = sh.getDataRange().getValues();
-    var now = new Date().toISOString();
-    for (var r = 1; r < vals.length; r++) {
-        if (String(vals[r][0] || '').toLowerCase() === String(username).toLowerCase()) {
-            sh.getRange(r + 1, 2).setValue(publicKey);
-            sh.getRange(r + 1, 3).setValue(now);
-            return;
-        }
-    }
-    sh.appendRow([username, publicKey, now]);
-}
-function handleSetPublicKey(session, p) {
-    var key = String(p && p.publicKey || '').trim();
-    if (!key) throw httpError('Public key required.', 'BAD_REQUEST');
-    if (key.length > 4000) throw httpError('Public key too large.', 'BAD_REQUEST');
-    setChatKey(session.username, key);
-    return { ok: true };
-}
-function handleGetPublicKey(session, p) {
-    var username = String(p && p.username || '').trim();
-    if (!username) throw httpError('Username required.', 'BAD_REQUEST');
-    var keys = readChatKeys();
-    return { username: username, publicKey: keys[username.toLowerCase()] || '' };
-}
 function doGet() {
     return ContentService.createTextOutput('SMC Guidance API is running.')
         .setMimeType(ContentService.MimeType.TEXT);

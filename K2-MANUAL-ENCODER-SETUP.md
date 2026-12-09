@@ -27,8 +27,6 @@
 - Browser download: the device's normal Downloads folder
 - Raw batch record: private `K2 Manual Batches` sheet in the spreadsheet configured by `SHEET_ID`
 
-Generated Drive files and browser downloads cannot automatically be attached to a chat message.
-
 Teacher folders use the surname before the comma in the required `SURNAME, FIRST NAME` teacher format.
 
 ## Teachers Evaluation workspace

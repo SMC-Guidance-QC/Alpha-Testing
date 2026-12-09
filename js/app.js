@@ -311,7 +311,6 @@ SMC.app = (function () {
         if (SMC.classlists && SMC.classlists.setUser) SMC.classlists.setUser(u);
         if (SMC.routine && SMC.routine.setUser) SMC.routine.setUser(u);
         if (SMC.schedule && SMC.schedule.setUser) SMC.schedule.setUser(u);
-        if (SMC.chat && SMC.chat.setUser) SMC.chat.setUser(u);
         window.__smcUser = u;
         startTimers(u.expiresAt);
         showScreen('appScreen');
@@ -340,7 +339,6 @@ SMC.app = (function () {
         user = null;
         window.__smcUser = null;
         clearTimers();
-        if (SMC.chat && SMC.chat.setUser) SMC.chat.setUser(null);
         SMC.charts.destroy();
     }
     function init() {

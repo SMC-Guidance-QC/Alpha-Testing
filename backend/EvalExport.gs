@@ -1,33 +1,4 @@
-/**
- * EvalExport.gs  -  Teacher Evaluation Workbook Builder
- * Drop-in addition for the SMC Guidance backend. Nothing in Code.gs changes.
- *
- * The automation, end to end:
- *   1. Scans FORMS_FOLDER_ID. Each SUBFOLDER is one teacher batch (e.g. PASTOR).
- *   2. Reads every Form / Sheet / CSV inside it as response rows.
- *   3. Detects the grade level from the Grade and Section answers.
- *   4. Copies the matching template tab, untouched, and fills
- *      TEACHER / SUBJECT TAUGHT / SECTION.
- *   5. Pastes each student's responses down the S1, S2, S3 ... columns so the
- *      template's OWN formulas compute the averages.
- *   6. Adds a COMMENTS SUMMARY tab: duplicates collapsed, shortest to longest,
- *      repeats counted, e.g. very cool (2).
- *   7. One output file per grade-level template, one tab per section. Grade 7
- *      and Grade 9 share the Junior High file; a Grade 6 becomes its own file.
- *
- * SETUP (one time)
- *   Script Properties:
- *     FORMS_FOLDER_ID     already used by listForms - the Drive folder of forms
- *     EVAL_TEMPLATE_ID    master template, uploaded to Drive AS A GOOGLE SHEET
- *     EVAL_OUTPUT_FOLDER  optional; defaults to a Generated Evaluations subfolder
- *
- *   Add to the switch in doPost() in Code.gs:
- *     case 'buildEvalWorkbooks': return ok(handleBuildEvalWorkbooks(requireStaff(session), payload));
- *     case 'listEvalBatches':    return ok(handleListEvalBatches(requireStaff(session)));
- *
- *   Then re-deploy the Web App.
- */
-
+// Teacher evaluation workbook generation and diagnostics.
 // Template geometry, mirroring the master template exactly.
 //   rows     : template rows that receive scores, in questionnaire order
 //   firstCol : column of S1
@@ -695,10 +666,7 @@ function evalOutputFolder(root) {
     return root.createFolder('Generated Evaluations');
 }
 
-/**
- * Run from the editor to see exactly where output is going, and to pull a
- * stray folder back under the forms folder.
- */
+// Report the evaluation output folder and its parent.
 function testEvalOutputFolder() {
     var root = formsFolder();
     var out = evalOutputFolder();
@@ -2155,9 +2123,7 @@ function evalWriteCommentsTab(ss, records, used) {
     return sheet;
 }
 
-// ---------------------------------------------------------------------------
-// Run this once from the Apps Script editor to sanity-check the setup.
-// ---------------------------------------------------------------------------
+// Evaluation configuration diagnostics.
 function testEvalExportSetup() {
     var lines = [];
     try {
@@ -2555,10 +2521,7 @@ function evalIsUsableEntry(file) {
     return /\.(url|webloc|txt)$/i.test(file.getName());
 }
 
-/**
- * Diagnostic. Run this from the editor when a link will not resolve - it
- * reports exactly what the builder sees for every entry in the folder.
- */
+// Report how evaluation folder entries are resolved.
 function testEvalLinkDetection() {
     var root = formsFolder();
     var lines = ['Folder: ' + root.getName(), ''];
@@ -2885,23 +2848,7 @@ function handleDiagnoseEvalFolder(session, p) {
     };
 }
 
-// ---------------------------------------------------------------------------
-// Run-in-the-editor diagnostics
-//
-// "Failed to fetch" is a browser-level error: the request never came back.
-// The website cannot tell you anything useful in that case. These functions
-// run directly inside the Apps Script editor, so they bypass the web app,
-// the deployment, and the network completely. Whatever is really wrong shows
-// up in the execution log.
-//
-// How to run: open the Apps Script editor, pick the function name from the
-// dropdown at the top, press Run, then read the log at the bottom.
-// ---------------------------------------------------------------------------
-
-/**
- * Prints the full folder report to the log. Same work the Diagnose button
- * does, minus the web app.
- */
+// Log a folder diagnostic report.
 function testDiagnoseFolder() {
     var t0 = Date.now();
     var out = [];
@@ -2913,7 +2860,6 @@ function testDiagnoseFolder() {
     if (!folderId) {
         out.push('');
         out.push('STOP: FORMS_FOLDER_ID is not set.');
-        out.push('Project Settings > Script Properties > add FORMS_FOLDER_ID = the folder id.');
         Logger.log(out.join('\n'));
         return out.join('\n');
     }
@@ -2989,10 +2935,7 @@ function evalWhoAmI() {
     }
 }
 
-/**
- * Confirms the three eval actions are wired into doPost. If any say MISSING,
- * that is why the website reports an unknown action.
- */
+// Report availability of evaluation handlers.
 function testEvalWiring() {
     var out = ['=== Wiring check ==='];
     var names = ['handleListEvalBatches', 'handleBuildEvalWorkbooks', 'handleDiagnoseEvalFolder'];
@@ -3003,10 +2946,6 @@ function testEvalWiring() {
         out.push((typeof fn === 'function' ? 'OK      ' : 'MISSING ') + names[i]);
     }
 
-    out.push('');
-    out.push('If all three say OK but the website still fails, the problem is the');
-    out.push('deployment, not the code. Deploy > Manage deployments > pencil >');
-    out.push('New version > Deploy. Also confirm "Who has access" is set to Anyone.');
 
     var text = out.join('\n');
     Logger.log(text);

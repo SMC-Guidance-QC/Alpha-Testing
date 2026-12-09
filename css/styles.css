@@ -1874,3 +1874,6 @@ html.share-mode,html.share-mode body{background:#eef2f9;height:100%;margin:0}
 
 :focus-visible{outline:3px solid #2783DE;outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+.sbav img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+@media(max-width:768px){.pwa-install{left:12px;right:auto;bottom:calc(16px + env(safe-area-inset-bottom))}}
