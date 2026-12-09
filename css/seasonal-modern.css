@@ -67,3 +67,57 @@ html[data-animations="off"] .boot-progress span{width:100%}
 .theme-card.selected{border-color:var(--navy)!important}
 @media(max-width:900px){.season-badge-mobile-login:not([hidden]){display:inline-flex;margin:-16px 0 20px;color:var(--navy);background:var(--smoke);border-color:var(--line)}}
 @media(max-width:768px){.season-badge-mobile-dashboard:not([hidden]){display:inline-flex;margin:0 0 14px;color:var(--navy);background:var(--smoke);border-color:var(--line)}}
+/* Seasonal visual identity. */
+:root[data-theme="doomsday"]{
+  --ink:#192b22;--navy:#17452b;--navy2:#28663d;--gold:#3c783b;--gold2:#d2efad;
+  --cream:#f0f5ef;--paper:#fff;--smoke:#e6f0e3;--line:#d0dfcf;--mist:#536c59;
+  --red:#ac3e43;--teal:#267a63;--season-deep:#0d2619;--season-mid:#215b34;--season-accent:#54ab58;
+}
+:root[data-theme="christmas"]{
+  --ink:#38252a;--navy:#872b38;--navy2:#a83f4a;--gold:#9b7628;--gold2:#f8dba8;
+  --cream:#f8f2f1;--paper:#fff;--smoke:#f5e9e8;--line:#e8d3d1;--mist:#775d62;
+  --red:#b33e48;--teal:#347766;--season-deep:#551a26;--season-mid:#a33b45;--season-accent:#bc3944;
+}
+.tp-doomsday{background:#e7f3e3;color:#2b6839}.tp-doomsday::before{background:#12351f}.tp-doomsday i{background:#6bbd63}
+.tp-christmas{background:#f9eae8;color:#a23d45}.tp-christmas::before{background:#872b38}.tp-christmas i{background:#c69949}
+:root[data-theme="doomsday"] .season-badge::before{width:22px;height:22px;flex:0 0 22px;border-radius:0;background:transparent url('../assets/doom-mask.svg') center/contain no-repeat}
+:root[data-theme="doomsday"] .season-badge::after{content:"";width:17px;height:19px;flex:0 0 17px;background:transparent url('../assets/green-lightning.svg') center/contain no-repeat;filter:drop-shadow(0 0 3px rgba(81,195,100,.55))}
+:root[data-theme="doomsday"] #authScreen .al::after{content:"";position:absolute;right:7%;top:26%;width:clamp(130px,17vw,240px);height:clamp(130px,17vw,240px);background:url('../assets/doom-mask.svg') center/contain no-repeat;opacity:.24;pointer-events:none;filter:drop-shadow(0 0 20px rgba(113,237,122,.24))}
+.brand-logo-wrap{display:inline-flex;position:relative;flex:0 0 auto;width:48px;height:48px}
+.brand-logo-wrap img{display:block}
+.nav-logo-wrap{width:42px;height:42px}
+:root[data-theme="christmas"] .brand-logo-wrap::after,:root[data-theme="christmas"] .boot-medallion::after{content:"";position:absolute;left:0;right:0;top:-5%;height:27%;background:url('../assets/snowcap.svg') center top/100% 100% no-repeat;pointer-events:none;filter:drop-shadow(0 1px 1px rgba(48,62,66,.25))}
+.boot-medallion{position:relative}
+:root[data-theme="christmas"] .boot-medallion::after{top:0;height:24%}
+/* Decorative snowfall remains click-through and can be disabled in Settings. */
+.season-snow{display:none;position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:10000}
+:root[data-theme="christmas"]:not([data-animations="off"]) .season-snow{display:block}
+.season-snow i{position:absolute;top:-20px;display:block;width:5px;height:5px;border-radius:50%;background:#fff;box-shadow:0 0 2px rgba(60,70,72,.7);opacity:.68;animation:snowfall 15s linear infinite}
+@keyframes snowfall{0%{transform:translate3d(0,-12px,0)}50%{transform:translate3d(18px,52vh,0)}100%{transform:translate3d(-12px,105vh,0)}}
+@media(max-width:900px){:root[data-theme="doomsday"] #authScreen .al::after{display:none}}
+@media(prefers-reduced-motion:reduce){:root[data-theme="christmas"] .season-snow{display:none!important}}
+@media print{.season-snow{display:none!important}}
+.season-snow i:nth-child(1){left:48%;width:4px;height:4px;animation-duration:18s;animation-delay:-5s}
+.season-snow i:nth-child(2){left:89%;width:5px;height:5px;animation-duration:14s;animation-delay:-10s}
+.season-snow i:nth-child(3){left:30%;width:6px;height:6px;animation-duration:21s;animation-delay:-15s}
+.season-snow i:nth-child(4){left:71%;width:3px;height:3px;animation-duration:17s;animation-delay:-20s}
+.season-snow i:nth-child(5){left:12%;width:4px;height:4px;animation-duration:13s;animation-delay:-4s}
+.season-snow i:nth-child(6){left:53%;width:5px;height:5px;animation-duration:20s;animation-delay:-9s}
+.season-snow i:nth-child(7){left:94%;width:6px;height:6px;animation-duration:16s;animation-delay:-14s}
+.season-snow i:nth-child(8){left:35%;width:3px;height:3px;animation-duration:12s;animation-delay:-19s}
+.season-snow i:nth-child(9){left:76%;width:4px;height:4px;animation-duration:19s;animation-delay:-3s}
+.season-snow i:nth-child(10){left:17%;width:5px;height:5px;animation-duration:15s;animation-delay:-8s}
+.season-snow i:nth-child(11){left:58%;width:6px;height:6px;animation-duration:11s;animation-delay:-13s}
+.season-snow i:nth-child(12){left:99%;width:3px;height:3px;animation-duration:18s;animation-delay:-18s}
+.season-snow i:nth-child(13){left:40%;width:4px;height:4px;animation-duration:14s;animation-delay:-2s}
+.season-snow i:nth-child(14){left:81%;width:5px;height:5px;animation-duration:21s;animation-delay:-7s}
+.season-snow i:nth-child(15){left:22%;width:6px;height:6px;animation-duration:17s;animation-delay:-12s}
+.season-snow i:nth-child(16){left:63%;width:3px;height:3px;animation-duration:13s;animation-delay:-17s}
+.season-snow i:nth-child(17){left:4%;width:4px;height:4px;animation-duration:20s;animation-delay:-1s}
+.season-snow i:nth-child(18){left:45%;width:5px;height:5px;animation-duration:16s;animation-delay:-6s}
+.season-snow i:nth-child(19){left:86%;width:6px;height:6px;animation-duration:12s;animation-delay:-11s}
+.season-snow i:nth-child(20){left:27%;width:3px;height:3px;animation-duration:19s;animation-delay:-16s}
+.season-snow i:nth-child(21){left:68%;width:4px;height:4px;animation-duration:15s;animation-delay:0s}
+.season-snow i:nth-child(22){left:9%;width:5px;height:5px;animation-duration:11s;animation-delay:-5s}
+.season-snow i:nth-child(23){left:50%;width:6px;height:6px;animation-duration:18s;animation-delay:-10s}
+.season-snow i:nth-child(24){left:91%;width:3px;height:3px;animation-duration:14s;animation-delay:-15s}

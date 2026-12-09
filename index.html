@@ -22,7 +22,7 @@
 <link rel="stylesheet" href="css/pro-ui.css?v=20261012r45">
 <link rel="stylesheet" href="css/topbar-only.css?v=20261012r45">
 <link rel="stylesheet" href="css/themes.css?v=20261012r45">
-<link rel="stylesheet" href="css/seasonal-modern.css?v=20261207season1">
+<link rel="stylesheet" href="css/seasonal-modern.css?v=20261207season2">
 <script src="js/theme-init.js?v=20261207season1"></script>
 <meta name="theme-color" content="#002B6B">
 <meta name="mobile-web-app-capable" content="yes">
@@ -33,6 +33,7 @@
 <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon-180.png">
 </head>
 <body>
+<div class="season-snow" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
 
 <div id="boot">
 <div class="boot-stage" aria-hidden="true"><div class="boot-orbit"></div><div class="boot-medallion"><img src="assets/logo.jpg" onerror="this.style.display='none'" alt=""></div></div>
@@ -68,7 +69,7 @@ Authentication and student data are handled by a secure server. No passwords, re
 
 <div class="ar">
 <div class="alogo">
-<img src="assets/logo.jpg" onerror="this.style.display='none'" alt="SMC">
+<span class="brand-logo-wrap"><img src="assets/logo.jpg" onerror="this.style.display='none'" alt="SMC"></span>
 <div class="alogo-t">
 <strong>Stella Maris College</strong>
 <span>Guidance Office</span>
@@ -135,7 +136,7 @@ Authentication and student data are handled by a secure server. No passwords, re
 
 <nav class="sb" id="sidebar" aria-label="Main navigation">
 <button type="button" class="sblogo-btn" id="navHome" aria-label="Go to dashboard" title="Home">
-<img src="assets/logo.jpg" class="sblogo" onerror="this.style.display='none'" alt="SMC">
+<span class="brand-logo-wrap nav-logo-wrap"><img src="assets/logo.jpg" class="sblogo" onerror="this.style.display='none'" alt="SMC"></span>
 </button>
 <div class="sb-nav-label">Workspace</div>
 <button class="sbi on" id="navDash">
@@ -509,8 +510,8 @@ Save PDF</button>
 <button class="theme-card" type="button" role="radio" aria-checked="false" data-theme-choice="dark"><span class="theme-preview tp-dark"><i></i><i></i><i></i></span><span class="theme-card-copy"><strong>Classic Dark</strong><small>Dark mode for Classic Light</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
 <button class="theme-card" type="button" role="radio" aria-checked="false" data-theme-choice="sage"><span class="theme-preview tp-sage"><i></i><i></i><i></i></span><span class="theme-card-copy"><strong>Calm Sage</strong><small>Soft and restorative</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
 <button class="theme-card" type="button" role="radio" aria-checked="false" data-theme-choice="sakura"><span class="theme-preview tp-sakura"><i></i><i></i><i></i></span><span class="theme-card-copy"><strong>Sakura</strong><small>Soft blush and plum</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
-<button class="theme-card" type="button" role="radio" aria-checked="false" data-theme-choice="christmas"><span class="theme-preview tp-christmas"><i></i><i></i><i></i></span><span class="theme-card-copy"><strong>Christmas</strong><small>Evergreen and warm gold</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
-<button class="theme-card" type="button" role="radio" aria-checked="false" data-theme-choice="doomsday"><span class="theme-preview tp-doomsday"><i></i><i></i><i></i></span><span class="theme-card-copy"><strong>Avengers: Doomsday</strong><small>Cinematic midnight and crimson</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
+<button class="theme-card" type="button" role="radio" aria-checked="false" data-theme-choice="christmas"><span class="theme-preview tp-christmas"><i></i><i></i><i></i></span><span class="theme-card-copy"><strong>Christmas</strong><small>Festive red and falling snow</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
+<button class="theme-card" type="button" role="radio" aria-checked="false" data-theme-choice="doomsday"><span class="theme-preview tp-doomsday"><i></i><i></i><i></i></span><span class="theme-card-copy"><strong>Avengers: Doomsday</strong><small>Armored green and lightning</small></span><span class="theme-check" aria-hidden="true">✓</span></button>
 </div>
 <div class="set-row set-animation-row"><div><strong>Theme animations</strong><span>Show moving petals, leaves, glows, and subtle theme ambience.</span></div><button class="set-switch" id="setAnimations" type="button" role="switch" aria-checked="true" aria-label="Theme animations"><span class="set-knob" aria-hidden="true"></span></button></div>
 <div class="set-update-row"><div><strong>Major update tour</strong><span>See the new taskbar and learn where to switch themes.</span></div><button class="set-tour-btn" id="setReplayTour" type="button">Replay tour</button></div>

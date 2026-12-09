@@ -4,6 +4,6 @@ Automatic mode uses Philippine time (Asia/Manila): Avengers: Doomsday is active 
 
 Settings lets each user select Automatic seasons or a manual theme. A manual choice persists on that device until Automatic seasons is selected again. Existing theme and animation preferences are retained; on the first launch of this version, automatic mode is the default.
 
-The Doomsday design is an inspired palette, not official Marvel artwork. The loading seal uses the existing school logo. The animation can be disabled in Settings and respects reduced-motion preferences.
+The Doomsday design uses an original green armor-inspired icon and lightning, not official Marvel artwork. The Christmas design adds snow to the existing school seal and a falling-snow effect. Motion can be disabled in Settings and respects reduced-motion preferences.
 
 Publish the updated website files and allow the service worker to update. No Apps Script backend changes are required for this update. Test using a non-production copy before publishing.
