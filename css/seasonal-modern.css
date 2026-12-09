@@ -195,3 +195,12 @@ html:not([data-animations="off"]) .season-lights i:nth-child(2n){animation-delay
 @media print{.boot-intrusion,.doom-magic{display:none!important}}
 
 .theme-card[hidden]{display:none!important}
+
+/* Christmas trees are decorative and never cover form or workspace controls. */
+.christmas-tree{display:none;pointer-events:none;object-fit:contain;flex:none}
+:root[data-theme="christmas"] .christmas-login-welcome{display:flex;align-items:center;gap:clamp(20px,4vw,60px)}
+:root[data-theme="christmas"] .christmas-tree-login{display:block;width:clamp(90px,12vw,150px);height:auto;filter:drop-shadow(0 8px 12px rgba(49,8,15,.22))}
+:root[data-theme="christmas"] .christmas-tree-workspace{display:block;width:68px;height:86px;filter:drop-shadow(0 4px 5px rgba(48,20,20,.12))}
+@media(max-width:900px){:root[data-theme="christmas"] .christmas-tree-login-mobile{display:block;width:55px;height:70px;margin-left:auto;border:0;border-radius:0;box-shadow:none!important}:root[data-theme="christmas"] .alogo,:root[data-theme="christmas"] .alogo-t{min-width:0}}
+@media(max-width:768px){:root[data-theme="christmas"] .christmas-tree-nav{display:block;width:34px;height:45px;margin-left:auto}}
+@media print{.christmas-tree{display:none!important}}

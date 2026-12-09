@@ -22,9 +22,10 @@
 <link rel="stylesheet" href="css/pro-ui.css?v=20261012r45">
 <link rel="stylesheet" href="css/topbar-only.css?v=20261012r45">
 <link rel="stylesheet" href="css/themes.css?v=20261012r45">
-<link rel="stylesheet" href="css/seasonal-modern.css?v=20261207season8">
+<link rel="stylesheet" href="css/seasonal-modern.css?v=20261207tree1">
 <link rel="stylesheet" href="css/profile-dashboard.css?v=20261207profile2">
-<script src="js/theme-init.js?v=20261207season8"></script>
+<link rel="stylesheet" href="css/feature-walkthrough.css?v=20261207walk1">
+<script src="js/theme-init.js?v=20261207walk1"></script>
 <meta name="theme-color" content="#002B6B">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -55,7 +56,7 @@
 <span>Secure Guidance System</span>
 </div>
 <span class="season-badge" data-season-label hidden></span>
-<h1>Guidance &<br><em>Counseling</em><br>Dashboard</h1>
+<div class="christmas-login-welcome"><h1>Guidance &<br><em>Counseling</em><br>Dashboard</h1><img class="christmas-tree christmas-tree-login" src="assets/christmas-tree.svg" alt="" aria-hidden="true"></div>
 <div class="adiv"></div>
 <p>A dedicated monitoring platform for the Guidance Office of Stella Maris College. Access is restricted to registered guidance designates.</p>
 <div class="ainfo">
@@ -80,6 +81,7 @@ Authentication and student data are handled by a secure server. No passwords, re
 <strong>Stella Maris College</strong>
 <span>Guidance Office</span>
 </div>
+<img class="christmas-tree christmas-tree-login-mobile" src="assets/christmas-tree.svg" alt="" aria-hidden="true">
 </div>
 <span class="season-badge season-badge-mobile-login" data-season-label hidden></span>
 <div class="tabs">
@@ -137,6 +139,7 @@ Authentication and student data are handled by a secure server. No passwords, re
 <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
 </button>
 <span class="mob-top-title">Guidance Dashboard</span>
+<img class="christmas-tree christmas-tree-nav" src="assets/christmas-tree.svg" alt="" aria-hidden="true">
 </div>
 <div class="mob-overlay" id="mobOverlay"></div>
 
@@ -209,6 +212,7 @@ Authentication and student data are handled by a secure server. No passwords, re
 <span class="season-badge season-badge-workspace" data-season-label hidden></span>
 <button id="maintBtn" class="maint-btn" style="display:none" title="Maintenance mode (admin only)"></button>
 </div>
+<img class="christmas-tree christmas-tree-workspace" src="assets/christmas-tree.svg" alt="" aria-hidden="true">
 </div>
 
 <div class="srch-wrap" style="display:none" id="mobSearchWrap">
@@ -568,11 +572,15 @@ Save PDF</button>
 <p class="lock-hint"><span id="tfaResend" class="tfa-link">Resend code</span> &middot; <span id="tfaCancel" class="tfa-link">Cancel</span></p>
 </div>
 </div>
-<dialog class="feature-tour" id="featureTour" aria-labelledby="featureTourTitle" aria-describedby="featureTourText">
-<div class="feature-tour-top"><span id="featureTourCount"></span><button type="button" id="featureTourClose" aria-label="Close tour">×</button></div>
-<div class="feature-tour-icon" id="featureTourIcon" aria-hidden="true"></div><h2 id="featureTourTitle"></h2><p id="featureTourText"></p>
-<div class="feature-tour-footer"><button type="button" class="profile-link" id="featureTourBack">Back</button><button type="button" class="profile-secondary" id="featureTourSkip">Skip tour</button><button type="button" class="profile-primary" id="featureTourNext">Next</button></div>
-</dialog>
+<div class="feature-walk" id="featureWalkthrough" hidden>
+<div class="feature-walk-hole" id="featureWalkHole" aria-hidden="true"></div>
+<div class="feature-walk-doom" id="featureWalkDoom" aria-hidden="true"><div class="feature-walk-aura"><div class="feature-walk-ring"></div><img src="assets/doom-mask.svg" alt=""></div></div>
+<section class="feature-walk-card" id="featureWalkCard" role="dialog" aria-modal="true" aria-labelledby="featureTourTitle" aria-describedby="featureTourText">
+<div class="feature-walk-top"><span id="featureTourCount"></span><button type="button" id="featureTourClose" aria-label="Close tour">×</button></div>
+<div class="feature-walk-progress" aria-hidden="true"><span id="featureTourProgress"></span></div>
+<h2 id="featureTourTitle"></h2><p id="featureTourText" aria-live="polite"></p>
+<div class="feature-walk-footer"><button type="button" id="featureTourBack">Back</button><button type="button" id="featureTourSkip">Skip tour</button><button type="button" id="featureTourNext">Next <span aria-hidden="true">→</span></button></div>
+</section></div>
 <script src="js/config.js?v=20261012r45"></script>
 <script src="js/ui.js?v=20261012r45"></script>
 <script src="js/api.js?v=20261207profile2"></script>
@@ -585,14 +593,14 @@ Save PDF</button>
 <script src="js/evalexport.js?v=20261207sets4"></script>
 <script src="js/k2manual.js?v=20261012r45"></script>
 <script src="js/profile.js?v=20261207profile2"></script>
-<script src="js/settings.js?v=20261207season8"></script>
+<script src="js/settings.js?v=20261207walk1"></script>
 <script src="js/incidents.js?v=20261012r45"></script>
 <script src="js/classlists.js?v=20261012r45"></script>
 <script src="js/routine.js?v=20261012r45"></script>
 <script src="js/schedule.js?v=20261012r45"></script>
 <script src="js/cmd.js?v=20261207clean1"></script>
-<script src="js/feature-tour.js?v=20261207profile2"></script>
-<script src="js/app.js?v=20261207profile2"></script>
+<script src="js/feature-tour.js?v=20261207walk1"></script>
+<script src="js/app.js?v=20261207walk1"></script>
 <script src="js/pwa.js?v=20261012r45"></script>
 
 </body>

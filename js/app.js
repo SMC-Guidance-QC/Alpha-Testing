@@ -689,6 +689,6 @@ SMC.app = (function () {
         try { if (localStorage.getItem(key)) return; } catch (e) {}
         if (wnIntroOpen) setTimeout(function () { wnIntroOpen(true); }, 700);
     }
-    return { init: init, boot: boot, reset: reset, showScreen: showScreen, refreshEvalStats: refreshEvalStats, showTutorial: showTutorial, showUpdateTour: function () { if (wnOpen) wnOpen(false); }, showWhatsNew: function () { if (wnIntroOpen) wnIntroOpen(false); }, go: function (v) { showView(v); }, showLock: showLock, hideLock: hideLock, checkLock: checkLock, showSiteMaint: showSiteMaint, hideSiteMaint: hideSiteMaint, checkSiteMaint: checkSiteMaint };
+    return { init: init, boot: boot, reset: reset, showScreen: showScreen, refreshEvalStats: refreshEvalStats, showTutorial: showTutorial, showUpdateTour: function () { if (wnOpen) wnOpen(false); }, showWhatsNew: function () { if (wnIntroOpen) wnIntroOpen(false); }, go: function (v) { showView(v); }, getCurrentView: function () { return currentView; }, tourSidebar: function (open) { if (open && window.innerWidth <= 768) openSidebar(); else closeSidebar(); }, showLock: showLock, hideLock: hideLock, checkLock: checkLock, showSiteMaint: showSiteMaint, hideSiteMaint: hideSiteMaint, checkSiteMaint: checkSiteMaint };
 })();
 window.addEventListener('DOMContentLoaded', SMC.app.init);

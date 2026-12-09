@@ -1,6 +1,6 @@
 /* SMC Guidance Center - service worker (PWA app shell) */
 "use strict";
-var CACHE = 'smc-alpha-profile-v2-20261207';
+var CACHE = 'smc-alpha-christmas-tree-v1-20261207';
 var CORE = [
   './',
   './index.html',
@@ -14,6 +14,7 @@ var CORE = [
   './css/themes.css',
   './css/seasonal-modern.css',
   './css/profile-dashboard.css',
+  './css/feature-walkthrough.css',
   './js/theme-init.js',
   './js/season-boot.js',
   './js/config.js',
@@ -47,6 +48,7 @@ var CORE = [
   './js/app.js',
   './js/pwa.js',
   './assets/doom-mask.svg',
+  './assets/christmas-tree.svg',
   './assets/green-lightning.svg',
   './assets/snowcap.svg',
   './assets/icons/icon-192.png',

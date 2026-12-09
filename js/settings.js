@@ -13,6 +13,7 @@ SMC.settings = (function () {
     function getTheme() {
         if (window.SMCTheme && SMCTheme.mode() === 'auto') return 'auto';
         var t = document.documentElement.getAttribute('data-theme') || 'light';
+        if (document.documentElement.hasAttribute('data-theme-preview')) { try { t = localStorage.getItem(THEME_KEY) || 'light'; } catch (e) {} }
         return THEMES.indexOf(t) >= 0 ? t : 'light';
     }
     function applyTheme(theme) {
