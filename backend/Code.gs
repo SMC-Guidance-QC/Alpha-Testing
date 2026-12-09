@@ -234,55 +234,64 @@ function handleMaintOff(p) {
     props().setProperty('SITE_MAINT', JSON.stringify(m));
     return { on: false };
 }
-var PROFILE_HEADERS = ['username', 'name', 'role', 'notes', 'photo', 'updatedAt'];
-function profileSheet() { return sheetOrCreate('Profiles', PROFILE_HEADERS); }
+var PROFILE_HEADERS = ['username', 'name', 'role', 'notes', 'photo', 'updatedAt', 'cover'];
+function profileSheet() {
+    var sh = sheetOrCreate('Profiles', PROFILE_HEADERS);
+    var values = sh.getDataRange().getValues();
+    var head = values[0].map(function (h) { return String(h).trim().toLowerCase(); });
+    ['username', 'name', 'role', 'notes', 'photo', 'updatedat'].forEach(function (field) {
+        if (head.indexOf(field) < 0) throw httpError('Profiles sheet is missing the ' + field + ' header. Restore the existing headers before saving.', 'CONFIG');
+    });
+    if (head.indexOf('cover') < 0) {
+        var next = sh.getLastColumn() + 1;
+        if (next > sh.getMaxColumns()) sh.insertColumnsAfter(sh.getMaxColumns(), next - sh.getMaxColumns());
+        sh.getRange(1, next).setValue('cover');
+    }
+    return sh;
+}
 function profileCols(values) {
     var head = values[0].map(function (h) { return String(h).trim().toLowerCase(); });
     return {
         username: head.indexOf('username'), name: head.indexOf('name'), role: head.indexOf('role'),
-        notes: head.indexOf('notes'), photo: head.indexOf('photo'), updatedAt: head.indexOf('updatedat')
+        notes: head.indexOf('notes'), photo: head.indexOf('photo'), updatedAt: head.indexOf('updatedat'), cover: head.indexOf('cover')
     };
 }
+function profileFromRow(row, c) {
+    return { name: String(row[c.name] || ''), role: String(row[c.role] || ''), notes: String(row[c.notes] || ''),
+        photo: String(row[c.photo] || ''), updatedAt: String(row[c.updatedAt] || ''), cover: String(row[c.cover] || '') };
+}
 function handleGetProfile(session) {
-    var sh = profileSheet();
-    var values = sh.getDataRange().getValues();
-    var c = profileCols(values);
-    var uname = String(session.username).trim().toLowerCase();
-    for (var r = 1; r < values.length; r++) {
-        if (String(values[r][c.username]).trim().toLowerCase() === uname) {
-            return { profile: {
-                    name: String(values[r][c.name] || ''), role: String(values[r][c.role] || ''),
-                    notes: String(values[r][c.notes] || ''), photo: String(values[r][c.photo] || ''),
-                    updatedAt: String(values[r][c.updatedAt] || '')
-                } };
+    var lock = LockService.getScriptLock(); lock.waitLock(30000);
+    try {
+        var sh = profileSheet(), values = sh.getDataRange().getValues(), c = profileCols(values);
+        var uname = String(session.username).trim().toLowerCase();
+        for (var r = 1; r < values.length; r++) {
+            if (String(values[r][c.username]).trim().toLowerCase() === uname) return { profile: profileFromRow(values[r], c) };
         }
-    }
-    return { profile: { name: '', role: '', notes: '', photo: '', updatedAt: '' } };
+        return { profile: { name: '', role: '', notes: '', photo: '', updatedAt: '', cover: '' } };
+    } finally { lock.releaseLock(); }
 }
 function handleSaveProfile(session, p) {
-    var name = String(p && p.name || '').slice(0, 120);
-    var role = String(p && p.role || '').slice(0, 120);
-    var notes = String(p && p.notes || '').slice(0, 4000);
-    var photo = String(p && p.photo || '');
-    if (photo.length > 48000)
-        throw httpError('Photo is too large even after compression. Please pick a smaller image.', 'BAD_REQUEST');
-    var sh = profileSheet();
-    var values = sh.getDataRange().getValues();
-    var c = profileCols(values);
-    var uname = String(session.username).trim().toLowerCase();
-    var now = new Date().toISOString();
-    for (var r = 1; r < values.length; r++) {
-        if (String(values[r][c.username]).trim().toLowerCase() === uname) {
-            sh.getRange(r + 1, c.name + 1).setValue(name);
-            sh.getRange(r + 1, c.role + 1).setValue(role);
-            sh.getRange(r + 1, c.notes + 1).setValue(notes);
-            sh.getRange(r + 1, c.photo + 1).setValue(photo);
-            sh.getRange(r + 1, c.updatedAt + 1).setValue(now);
-            return { profile: { name: name, role: role, notes: notes, photo: photo, updatedAt: now } };
+    var name = String(p && p.name || '').slice(0, 120), role = String(p && p.role || '').slice(0, 120);
+    var notes = String(p && p.notes || '').slice(0, 4000), photo = String(p && p.photo || '');
+    var hasCover = p && Object.prototype.hasOwnProperty.call(p, 'cover');
+    var cover = hasCover ? String(p.cover || '') : '';
+    if (photo.length > 48000 || cover.length > 48000) throw httpError('Image is too large after compression. Please pick a smaller image.', 'BAD_REQUEST');
+    if (cover && !/^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(cover)) throw httpError('Please choose a valid cover image.', 'BAD_REQUEST');
+    var lock = LockService.getScriptLock(); lock.waitLock(30000);
+    try {
+        var sh = profileSheet(), values = sh.getDataRange().getValues(), c = profileCols(values);
+        var uname = String(session.username).trim().toLowerCase(), row = 0;
+        for (var r = 1; r < values.length; r++) {
+            if (String(values[r][c.username]).trim().toLowerCase() === uname) { row = r + 1; if (!hasCover) cover = String(values[r][c.cover] || ''); break; }
         }
-    }
-    sh.appendRow([session.username, name, role, notes, photo, now]);
-    return { profile: { name: name, role: role, notes: notes, photo: photo, updatedAt: now } };
+        if (!row) row = sh.getLastRow() + 1;
+        var now = new Date().toISOString();
+        function put(index, value) { sh.getRange(row, index + 1).setValue(/^=/.test(value) ? "'" + value : value); }
+        put(c.username, String(session.username)); put(c.name, name); put(c.role, role); put(c.notes, notes);
+        put(c.photo, photo); put(c.updatedAt, now); put(c.cover, cover);
+        return { profile: { name: name, role: role, notes: notes, photo: photo, updatedAt: now, cover: cover } };
+    } finally { lock.releaseLock(); }
 }
 var REPORT_HEADERS = ['id', 'username', 'name', 'role', 'message', 'status', 'createdAt'];
 function reportSheet() { return sheetOrCreate('Reports', REPORT_HEADERS); }

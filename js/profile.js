@@ -1,198 +1,108 @@
 "use strict";
 window.SMC = window.SMC || {};
 SMC.profile = (function () {
-    var KEY = 'smc-profile';
-    var current = null;
-    var pendingPhoto = null;
-    var photoTouched = false;
-    var loadedFromServer = false;
-    function ui() { return SMC.ui || { toast: function (m) { try {
-            alert(m);
-        }
-        catch (e) { } } }; }
-    function api() { return SMC.api || null; }
-    function esc(s) { return (SMC.ui && SMC.ui.esc) ? SMC.ui.esc(s == null ? '' : s) : String(s == null ? '' : s); }
-    function loadLocal() { try {
-        return JSON.parse(localStorage.getItem(KEY) || '{}');
+    var animals = [
+        { id: 'cat', label: 'Cat', icon: '🐱' }, { id: 'dog', label: 'Dog', icon: '🐶' },
+        { id: 'panda', label: 'Panda', icon: '🐼' }, { id: 'fox', label: 'Fox', icon: '🦊' },
+        { id: 'rabbit', label: 'Rabbit', icon: '🐰' }, { id: 'bear', label: 'Bear', icon: '🐻' },
+        { id: 'koala', label: 'Koala', icon: '🐨' }, { id: 'frog', label: 'Frog', icon: '🐸' }
+    ];
+    var user = null, draft = null, loading = false, saving = false, processing = false, error = '', notice = '', generation = 0;
+    function esc(value) { return SMC.ui.esc(value == null ? '' : String(value)); }
+    function animal(value) { return animals.find(function (a) { return value === 'animal:' + a.id; }); }
+    function imageSrc(value) { return /^data:image\/(jpeg|png|webp);base64,[a-z0-9+/=]+$/i.test(value || '') ? value : ''; }
+    function photoMarkup(value, large) {
+        var a = animal(value), src = imageSrc(value);
+        if (a) return '<span class="profile-animal ' + (large ? 'profile-animal-large' : '') + '" aria-label="' + esc(a.label) + ' avatar" role="img">' + a.icon + '</span>';
+        if (src) return '<img src="' + esc(src) + '" alt="Profile photo">';
+        return '<span class="profile-initial">' + esc((user && user.name || '?').charAt(0).toUpperCase()) + '</span>';
     }
-    catch (e) {
-        return {};
-    } }
-    function saveLocal(d) { try {
-        localStorage.setItem(KEY, JSON.stringify(d));
+    function updateNav(value) {
+        ['sbAv', 'pmAv'].forEach(function (id) { var el = document.getElementById(id); if (el) { var hasPhoto = !!user && !!(animal(value) || imageSrc(value)); if (hasPhoto) el.innerHTML = photoMarkup(value, false); else el.textContent = user ? (user.name || '?').charAt(0).toUpperCase() : '?'; el.classList.toggle('profile-nav-avatar', hasPhoto); } });
     }
-    catch (e) { } }
-    function compress(dataUrl, maxDim, quality) {
-        return new Promise(function (resolve) {
-            try {
-                var img = new Image();
-                img.onload = function () {
-                    var w = img.width || 1, h = img.height || 1;
-                    var scale = Math.min(1, maxDim / Math.max(w, h));
-                    var cw = Math.max(1, Math.round(w * scale)), ch = Math.max(1, Math.round(h * scale));
-                    var cv = document.createElement('canvas');
-                    cv.width = cw;
-                    cv.height = ch;
-                    var ctx = cv.getContext('2d');
-                    ctx.fillStyle = '#fff';
-                    ctx.fillRect(0, 0, cw, ch);
-                    ctx.drawImage(img, 0, 0, cw, ch);
-                    var q = quality, out;
-                    try {
-                        out = cv.toDataURL('image/jpeg', q);
-                    }
-                    catch (e) {
-                        resolve(dataUrl);
-                        return;
-                    }
-                    while (out.length > 44000 && q > 0.4) {
-                        q -= 0.1;
-                        out = cv.toDataURL('image/jpeg', q);
-                    }
-                    resolve(out);
-                };
-                img.onerror = function () { resolve(dataUrl); };
-                img.src = dataUrl;
+    function visible() { var el = document.getElementById('profileView'); return !!el && el.style.display !== 'none'; }
+    function redraw() { if (visible()) render(); }
+    function fetchProfile() {
+        if (!user || loading) return;
+        var request = generation; loading = true; error = ''; redraw();
+        SMC.api.getProfile().then(function (res) {
+            if (request !== generation) return;
+            if (!res || !res.profile || !Object.prototype.hasOwnProperty.call(res.profile, 'cover')) {
+                throw new Error('The profile update is not installed on the server yet. Ask an administrator to update and redeploy the Apps Script backend.');
             }
-            catch (e) {
-                resolve(dataUrl);
-            }
+            var p = res.profile;
+            draft = { name: p.name || '', role: p.role || '', notes: p.notes || '', photo: p.photo || '', cover: p.cover || '' };
+            loading = false; error = ''; updateNav(draft.photo); redraw();
+        }).catch(function (e) { if (request !== generation) return; loading = false; error = (e && e.message) || 'Could not load your profile.'; redraw(); });
+    }
+    function compress(file, maxWidth) {
+        return new Promise(function (resolve, reject) {
+            if (!/^image\/(jpeg|png|webp)$/i.test(file.type) || file.size > 8 * 1024 * 1024) { reject(new Error('Choose a JPG, PNG or WebP image under 8 MB.')); return; }
+            var url = URL.createObjectURL(file), img = new Image();
+            img.onload = function () {
+                try {
+                    var scale = Math.min(1, maxWidth / Math.max(img.width, img.height)), quality = .78, output = '';
+                    for (var attempt = 0; attempt < 15; attempt++) {
+                        var canvas = document.createElement('canvas'); canvas.width = Math.max(1, Math.round(img.width * scale)); canvas.height = Math.max(1, Math.round(img.height * scale));
+                        var ctx = canvas.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvas.width, canvas.height); ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                        output = canvas.toDataURL('image/jpeg', quality);
+                        if (output.length <= 46000) break;
+                        if (quality > .48) quality -= .1; else { scale *= .8; quality = .72; }
+                    }
+                    URL.revokeObjectURL(url);
+                    if (output.length > 46000) reject(new Error('The image is too large. Try a different photo.')); else resolve(output);
+                } catch (e) { URL.revokeObjectURL(url); reject(new Error('Could not process that image.')); }
+            };
+            img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('Could not read that image.')); };
+            img.src = url;
         });
     }
-    function currentPhoto() { return photoTouched ? (pendingPhoto || '') : ((current && current.photo) || ''); }
-    function guideHtml() {
-        var steps = [
-            ['Open the Profile tab', 'Click My Profile in the top navigation (the person icon). This is where your photo and notes live.'],
-            ['Upload a photo', 'Click Upload photo and pick an image. It is automatically resized and compressed, then a preview appears instantly.'],
-            ['Add your details', 'Type your display name, role/title, and any notes you want to keep \u2014 reminders, links, anything.'],
-            ['Save', 'Click Save profile. Your photo and details are written to the Profiles database on the server, so they follow you on any device you sign in from.'],
-            ['Offline safety net', 'If the server is briefly unreachable, your profile is also cached on this device and re-synced the next time you save.']
-        ];
-        var h = '<ol class="pf-steps">';
-        steps.forEach(function (s) { h += '<li><strong>' + esc(s[0]) + '</strong><span>' + esc(s[1]) + '</span></li>'; });
-        return h + '</ol>';
-    }
     function render() {
-        var host = document.getElementById('profileView');
-        if (!host)
-            return;
-        if (!current)
-            current = loadLocal();
-        var photo = currentPhoto();
-        var syncBadge = loadedFromServer
-            ? '<span class="pf-sync pf-sync-ok">Synced with server</span>'
-            : '<span class="pf-sync pf-sync-wait">Loading from server\u2026</span>';
-        host.innerHTML =
-            '<div class="pf-grid">' +
-                '<div class="panel pf-card"><div class="ph"><span class="ph-t">My Profile</span>' + syncBadge + '</div><div class="pf-body">' +
-                '<div class="pf-photo-wrap"><div class="pf-photo" id="pfPhoto">' +
-                (photo ? '<img src="' + photo + '" alt="Profile photo">' : '<span class="pf-photo-ph">No photo yet</span>') +
-                '</div><div class="pf-photo-acts"><label class="mbtn mbtn-pr" for="pfFile">Upload photo</label><input type="file" id="pfFile" accept="image/*" hidden>' +
-                (photo ? '<button class="mbtn mbtn-cl" id="pfClear">Remove</button>' : '') +
-                '</div></div>' +
-                '<div class="fg"><label for="pfName">Display name</label><input type="text" id="pfName" value="' + esc((current && current.name) || '') + '" placeholder="Your name"></div>' +
-                '<div class="fg"><label for="pfRole">Role / title</label><input type="text" id="pfRole" value="' + esc((current && current.role) || '') + '" placeholder="e.g. Guidance Designate"></div>' +
-                '<div class="fg"><label for="pfNotes">Notes</label><textarea id="pfNotes" rows="6" placeholder="Notes, reminders, links...">' + esc((current && current.notes) || '') + '</textarea></div>' +
-                '<div class="pf-actbar"><button class="mbtn mbtn-pr" id="pfSave">Save profile</button><span class="pf-saved" id="pfSaved"></span></div>' +
-                '</div></div>' +
-                '<div class="panel"><div class="ph"><span class="ph-t">How your profile is stored</span></div><div class="pf-guide">' + guideHtml() + '</div></div>' +
-                '</div>';
-        wire();
-    }
-    function fetchFromServer() {
-        var a = api();
-        if (!a || !a.getProfile) {
-            loadedFromServer = false;
+        var host = document.getElementById('profileView'); if (!host || !user) return;
+        if (loading || !draft) {
+            host.innerHTML = '<section class="profile-state" role="status">' + (loading ? 'Loading your profile…' : '<strong>Profile unavailable</strong><p>' + esc(error || 'Please try again.') + '</p><button class="profile-secondary" type="button" id="profileRetry">Try again</button>') + '</section>';
+            var retry = document.getElementById('profileRetry'); if (retry) retry.onclick = fetchProfile;
             return;
         }
-        a.getProfile().then(function (res) {
-            if (res && res.profile) {
-                current = {
-                    name: res.profile.name || '', role: res.profile.role || '',
-                    notes: res.profile.notes || '', photo: res.profile.photo || '',
-                    updatedAt: res.profile.updatedAt || ''
-                };
-                saveLocal(current);
-                loadedFromServer = true;
-                photoTouched = false;
-                pendingPhoto = null;
-                if (document.getElementById('profileView'))
-                    render();
-            }
-        }).catch(function () { loadedFromServer = false; });
-    }
-    function wire() {
-        var file = document.getElementById('pfFile');
-        if (file)
-            file.onchange = function () {
-                var f = file.files && file.files[0];
-                if (!f)
-                    return;
-                if (f.type.indexOf('image/') !== 0) {
-                    ui().toast('Please choose an image file.', 'err');
-                    return;
-                }
-                var rd = new FileReader();
-                rd.onload = function () {
-                    compress(String(rd.result), 360, 0.72).then(function (small) {
-                        pendingPhoto = small;
-                        photoTouched = true;
-                        render();
-                        ui().toast('Photo ready \u2014 click Save profile to keep it.', 'ok');
-                    });
-                };
-                rd.readAsDataURL(f);
-            };
-        var clr = document.getElementById('pfClear');
-        if (clr)
-            clr.onclick = function () { pendingPhoto = ''; photoTouched = true; render(); };
-        var sv = document.getElementById('pfSave');
-        if (sv)
-            sv.onclick = function () {
-                var n = document.getElementById('pfName'), r = document.getElementById('pfRole'), o = document.getElementById('pfNotes');
-                var data = {
-                    name: n ? n.value : '', role: r ? r.value : '', notes: o ? o.value : '',
-                    photo: currentPhoto()
-                };
-                var sp = document.getElementById('pfSaved');
-                sv.disabled = true;
-                if (sp) {
-                    sp.textContent = 'Saving\u2026';
-                    sp.className = 'pf-saved';
-                }
-                var a = api();
-                function done(serverOk) {
-                    current = { name: data.name, role: data.role, notes: data.notes, photo: data.photo, updatedAt: new Date().toISOString() };
-                    saveLocal(current);
-                    photoTouched = false;
-                    pendingPhoto = null;
-                    sv.disabled = false;
-                    if (sp) {
-                        sp.textContent = serverOk ? 'Saved to server' : 'Saved on this device';
-                        setTimeout(function () { if (sp)
-                            sp.textContent = ''; }, 2600);
-                    }
-                    ui().toast(serverOk ? 'Profile saved to the database.' : 'Saved locally. Reconnect to sync to the server.', serverOk ? 'ok' : 'warn');
-                }
-                if (a && a.saveProfile) {
-                    a.saveProfile(data).then(function (res) {
-                        if (res && res.profile)
-                            current = res.profile;
-                        loadedFromServer = true;
-                        done(true);
-                    }).catch(function (e) {
-                        done(false);
-                        if (e && e.message)
-                            ui().toast(e.message, 'err');
-                    });
-                }
-                else {
-                    done(false);
-                }
-            };
+        var cover = imageSrc(draft.cover), a = animal(draft.photo), busy = saving || processing;
+        var choices = animals.map(function (pet) { var selected = a && a.id === pet.id; return '<button type="button" class="profile-choice' + (selected ? ' is-selected' : '') + '" data-animal="' + pet.id + '" aria-pressed="' + (!!selected) + '"><span class="profile-animal" aria-hidden="true">' + pet.icon + '</span><span>' + pet.label + '</span></button>'; }).join('');
+        host.innerHTML = '<section class="profile-shell">' +
+            '<div class="profile-cover">' + (cover ? '<img src="' + esc(cover) + '" alt="">' : '<div class="profile-cover-default"></div>') + '<span class="profile-cover-label">MY PROFILE</span></div>' +
+            '<div class="profile-summary"><div class="profile-avatar">' + photoMarkup(draft.photo, true) + '</div><div class="profile-identity"><h2>' + esc(draft.name || user.name || 'Your profile') + '</h2><p>' + esc(draft.role || 'Guidance Office') + '</p></div></div>' +
+            '<div class="profile-content"><div class="profile-intro"><div><h3>Make it yours</h3><p>Choose an animal or upload your own photo, then add a cover.</p></div><span class="profile-private">Your account</span></div>' +
+            '<fieldset class="profile-fields"' + (busy ? ' disabled' : '') + '><legend class="sr-only">Edit profile</legend>' +
+            '<div class="profile-layout"><div class="profile-block"><div class="profile-block-head"><h4>Profile picture</h4><span>Choose an animal</span></div><div class="profile-choices">' + choices + '</div>' +
+            '<div class="profile-actions"><button type="button" class="profile-secondary" id="profilePhotoUpload">Upload photo</button><input id="profilePhotoInput" type="file" accept="image/jpeg,image/png,image/webp" hidden><button type="button" class="profile-link" id="profileClearPhoto">Remove picture</button></div></div>' +
+            '<div class="profile-block"><div class="profile-block-head"><h4>Cover photo</h4><span>JPG, PNG or WebP · up to 8 MB</span></div><div class="profile-cover-mini">' + (cover ? '<img src="' + esc(cover) + '" alt="Current cover photo">' : '<span>Add a photo for your cover</span>') + '</div><div class="profile-actions"><button type="button" class="profile-secondary" id="profileCoverUpload">Upload cover</button><input id="profileCoverInput" type="file" accept="image/jpeg,image/png,image/webp" hidden><button type="button" class="profile-link" id="profileClearCover">Remove cover</button></div></div></div>' +
+            '<div class="profile-details"><h4>Personal details</h4><div class="profile-detail-grid"><label>Display name<input type="text" id="profileName" maxlength="120" value="' + esc(draft.name) + '" placeholder="Your name"></label><label>Role / title<input type="text" id="profileRole" maxlength="120" value="' + esc(draft.role) + '" placeholder="e.g. Guidance Designate"></label></div><label>Notes<textarea id="profileNotes" maxlength="4000" rows="4" placeholder="Notes and reminders">' + esc(draft.notes) + '</textarea></label></div>' +
+            '<div class="profile-footer"><button type="button" class="profile-primary" id="profileSave">Save profile</button><span class="profile-status" role="status">' + esc(notice) + '</span></div></fieldset>' +
+            (busy ? '<p class="profile-busy" role="status">' + (saving ? 'Saving your profile…' : 'Preparing your image…') + '</p>' : '') + '</div></section>';
+        if (busy) return;
+        host.querySelectorAll('[data-animal]').forEach(function (btn) { btn.onclick = function () { draft.photo = 'animal:' + btn.getAttribute('data-animal'); notice = 'Unsaved changes'; render(); }; });
+        [['profileName','name'], ['profileRole','role'], ['profileNotes','notes']].forEach(function (pair) { document.getElementById(pair[0]).oninput = function (e) { draft[pair[1]] = e.target.value; notice = 'Unsaved changes'; var status = host.querySelector('.profile-status'); if (status) status.textContent = notice; }; });
+        document.getElementById('profileClearPhoto').onclick = function () { draft.photo = ''; notice = 'Unsaved changes'; render(); };
+        document.getElementById('profileClearCover').onclick = function () { draft.cover = ''; notice = 'Unsaved changes'; render(); };
+        function bindFile(id, key, max) { document.getElementById(id).onchange = function (event) {
+            var file = event.target.files && event.target.files[0]; if (!file) return;
+            var request = generation; processing = true; notice = ''; render();
+            compress(file, max).then(function (data) { if (request !== generation) return; processing = false; draft[key] = data; notice = 'Unsaved changes'; redraw(); })
+                .catch(function (e) { if (request !== generation) return; processing = false; notice = e.message || 'Could not process image.'; redraw(); });
+        }; }
+        bindFile('profilePhotoInput', 'photo', 360); bindFile('profileCoverInput', 'cover', 900);
+        document.getElementById('profilePhotoUpload').onclick = function () { document.getElementById('profilePhotoInput').click(); };
+        document.getElementById('profileCoverUpload').onclick = function () { document.getElementById('profileCoverInput').click(); };
+        document.getElementById('profileSave').onclick = function () {
+            var request = generation, submitted = Object.assign({}, draft); saving = true; notice = ''; render();
+            SMC.api.saveProfile(submitted).then(function (res) {
+                if (request !== generation) return;
+                if (!res || !res.profile || !Object.prototype.hasOwnProperty.call(res.profile, 'cover') || res.profile.cover !== submitted.cover) throw new Error('The server did not confirm the cover. Update and redeploy the backend, then try again.');
+                draft = { name: res.profile.name || '', role: res.profile.role || '', notes: res.profile.notes || '', photo: res.profile.photo || '', cover: res.profile.cover || '' };
+                saving = false; notice = 'Saved to your account'; updateNav(draft.photo); redraw();
+            }).catch(function (e) { if (request !== generation) return; saving = false; notice = (e && e.message) || 'Could not save. Please try again.'; redraw(); });
+        };
     }
     return {
-        render: function () { render(); fetchFromServer(); },
-        setUser: function () { current = null; loadedFromServer = false; photoTouched = false; pendingPhoto = null; }
+        render: render,
+        setUser: function (u) { generation++; user = u || null; draft = null; loading = false; saving = false; processing = false; error = ''; notice = ''; updateNav(''); if (user) fetchProfile(); else { var host = document.getElementById('profileView'); if (host) host.innerHTML = ''; } }
     };
 })();

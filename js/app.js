@@ -13,7 +13,7 @@ SMC.app = (function () {
         counselors: { el: 'counselorsView', nav: 'navCounselors', title: 'Staff & Guidance Designates', sub: 'Manage accounts and access levels' },
         evaluations: { el: 'evalView', nav: 'navEval', title: 'Teachers Evaluation', sub: 'Choose a focused tool for online or paper evaluations' },
         procedures: { el: 'proceduresView', nav: 'navProcedures', title: 'Assessment Procedures', sub: 'Reference for student & teacher applicants' },
-        profile: { el: 'profileView', nav: 'navProfile', title: 'My Profile', sub: 'Your photo, notes & profile guide' },
+        profile: { el: 'profileView', nav: 'navProfile', title: 'My Profile', sub: 'Your avatar, cover and personal details' },
         incidents: { el: 'incidentsView', nav: 'navIncidents', title: 'Incident Reports', sub: 'Log, view, print & manage incident reports' },
         classlists: { el: 'classListsView', nav: 'navClassLists', title: 'Class Lists', sub: 'Official class lists by year level \u00b7 SY 2026-2027' },
         routine: { el: 'routineView', nav: 'navRoutine', title: 'Routine Interviews', sub: 'Track routine interviews per guidance designate' },
@@ -312,6 +312,7 @@ SMC.app = (function () {
         if (SMC.routine && SMC.routine.setUser) SMC.routine.setUser(u);
         if (SMC.schedule && SMC.schedule.setUser) SMC.schedule.setUser(u);
         window.__smcUser = u;
+        if (SMC.profile && SMC.profile.setUser) SMC.profile.setUser(u);
         startTimers(u.expiresAt);
         showScreen('appScreen');
         showView('dashboard');
@@ -338,6 +339,7 @@ SMC.app = (function () {
     function reset() {
         user = null;
         window.__smcUser = null;
+        if (SMC.profile && SMC.profile.setUser) SMC.profile.setUser(null);
         clearTimers();
         SMC.charts.destroy();
     }

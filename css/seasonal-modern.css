@@ -171,17 +171,25 @@ html:not([data-animations="off"]) .season-lights i:nth-child(2n){animation-delay
 @keyframes boot-intrusion{0%,26%{opacity:0}38%,64%{opacity:1}79%,100%{opacity:0}}
 @keyframes boot-doom{0%,29%{opacity:0;transform:scale(.92)}38%{opacity:.9;transform:scale(1)}48%{opacity:.83;transform:translateX(4px) scale(1.02);filter:drop-shadow(-5px 0 #70e988)}56%{opacity:.95;transform:translateX(-4px) scale(1.02);filter:drop-shadow(5px 0 #b5ff9b)}65%{opacity:.85;transform:translateX(0) scale(1.04)}79%,100%{opacity:0;transform:scale(1.06)}}
 @keyframes boot-school-glitch{0%,27%,80%,100%{opacity:1;transform:translateX(0)}38%,64%{opacity:.08;transform:translateX(3px)}50%{opacity:.12;transform:translateX(-3px)}}
-/* A compact, text-based Avengers-versus-Doom roster in the Doomsday dashboard. */
-.doom-battle{display:none}
-:root[data-theme="doomsday"] .doom-battle{display:block;position:relative;overflow:hidden;margin:0 0 16px;padding:18px 22px;color:#ecf9e8;border:1px solid #326843;border-radius:12px;background:linear-gradient(115deg,#0a1c13,#133a22 65%,#071c0f)}
-.doom-battle-heading{display:flex;align-items:center;gap:12px;font-size:12px;font-weight:700;letter-spacing:.13em;color:#c6e9c2}
-.doom-battle-versus{color:#95ec8d}
-.doom-battle-body{display:flex;align-items:center;gap:16px;margin-top:12px}
-.doom-battle-roster{display:flex;flex-wrap:wrap;gap:7px;flex:1}
-.doom-battle-roster span{padding:5px 8px;border:1px solid rgba(181,231,177,.25);border-radius:4px;background:rgba(255,255,255,.06);font-size:11px;letter-spacing:.04em;font-weight:600}
-.doom-battle-energy{color:#9df192;font-size:25px;text-shadow:0 0 12px #4be569}
-.doom-battle-body img{width:60px;height:60px;object-fit:contain;filter:drop-shadow(0 0 10px rgba(83,220,100,.4))}
-:root[data-theme="doomsday"]:not([data-animations="off"]) .doom-battle-energy{animation:doom-glow 4s ease-in-out infinite alternate}
-@media(max-width:600px){:root[data-theme="doomsday"] .doom-battle{padding:15px 16px}.doom-battle-heading{gap:8px;font-size:10px}.doom-battle-body{gap:8px}.doom-battle-roster span{font-size:10px;padding:4px 6px}.doom-battle-body img{width:45px;height:45px}}
-@media(prefers-reduced-motion:reduce){.boot-intrusion{display:none!important}.boot-stage,.boot-copy,.boot-progress,#boot p,.doom-battle-energy{animation:none!important}}
-@media print{.boot-intrusion,.doom-battle{display:none!important}}
+/* Doom's dark green energy drifts in two unobtrusive, click-through clusters. */
+.doom-magic{display:none;position:fixed;inset:0;z-index:120;overflow:hidden;pointer-events:none}
+:root[data-theme="doomsday"]:not([data-animations="off"]) .doom-magic{display:block}
+.magic-cluster{position:absolute;bottom:10%;left:-35px;width:108px;height:200px}
+.magic-cluster:nth-child(2){left:auto;right:-35px;bottom:15%;transform:scaleX(-1)}
+.magic-cluster i{position:absolute;bottom:0;left:var(--x);width:var(--size);height:var(--size);border-radius:50%;background:radial-gradient(circle at 33% 28%,#335e38 0%,#0b2614 38%,#020a05 76%);border:1px solid rgba(87,169,86,.55);box-shadow:0 0 8px rgba(49,157,65,.5),inset -3px -4px 7px rgba(0,0,0,.75);opacity:0;animation:magic-rise var(--duration) ease-in-out var(--delay) infinite}
+.magic-cluster i:nth-child(1){--x:5px;--size:23px;--duration:5.7s;--delay:-1.2s}
+.magic-cluster i:nth-child(2){--x:29px;--size:13px;--duration:5.2s;--delay:-3.8s}
+.magic-cluster i:nth-child(3){--x:53px;--size:20px;--duration:6.1s;--delay:-2.6s}
+.magic-cluster i:nth-child(4){--x:12px;--size:12px;--duration:4.9s;--delay:-4.1s}
+.magic-cluster i:nth-child(5){--x:36px;--size:27px;--duration:6.4s;--delay:-.7s}
+.magic-cluster i:nth-child(6){--x:68px;--size:10px;--duration:4.8s;--delay:-2.1s}
+.magic-cluster i:nth-child(7){--x:3px;--size:16px;--duration:5.5s;--delay:-4.9s}
+.magic-cluster i:nth-child(8){--x:46px;--size:12px;--duration:5.3s;--delay:-3.2s}
+.magic-cluster i:nth-child(9){--x:62px;--size:18px;--duration:6.2s;--delay:-5.1s}
+.magic-cluster i:nth-child(10){--x:19px;--size:9px;--duration:4.5s;--delay:-1.8s}
+.magic-cluster i:nth-child(11){--x:40px;--size:17px;--duration:5.8s;--delay:-5.3s}
+.magic-cluster i:nth-child(12){--x:73px;--size:11px;--duration:5s;--delay:-.5s}
+@keyframes magic-rise{0%{opacity:0;transform:translate(0,0) scale(.65)}20%{opacity:.56}55%{opacity:.66;transform:translate(8px,-78px) scale(1)}85%{opacity:.35}100%{opacity:0;transform:translate(-5px,-170px) scale(.6)}}
+@media(max-width:600px){.magic-cluster{left:-50px;bottom:3%;transform:scale(.75);transform-origin:left bottom}.magic-cluster:nth-child(2){left:auto;right:-50px;bottom:8%;transform:scale(.75);transform-origin:right bottom}}
+@media(prefers-reduced-motion:reduce){.boot-intrusion,.doom-magic{display:none!important}.boot-stage,.boot-copy,.boot-progress,#boot p{animation:none!important}}
+@media print{.boot-intrusion,.doom-magic{display:none!important}}

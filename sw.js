@@ -1,6 +1,6 @@
 /* SMC Guidance Center - service worker (PWA app shell) */
 "use strict";
-var CACHE = 'smc-alpha-seasonal-v6-20261207';
+var CACHE = 'smc-alpha-profile-v1-20261207';
 var CORE = [
   './',
   './index.html',
@@ -13,6 +13,7 @@ var CORE = [
   './css/topbar-only.css',
   './css/themes.css',
   './css/seasonal-modern.css',
+  './css/profile-dashboard.css',
   './js/theme-init.js',
   './js/season-boot.js',
   './js/config.js',

@@ -1,0 +1,7 @@
+# Profile dashboard
+
+Open the account menu and choose My Profile. Choose an animated animal or upload a profile photo, upload a cover photo, edit details, and select Save profile. The avatar and cover are associated with the signed-in account and saved in the Profiles sheet. People with access to the workbook may also see the stored profile data. Images are resized and compressed by the browser; supported uploads are JPG, PNG and WebP, up to 8 MB each before compression. Animal motion follows the website animation preference and the device's reduced-motion setting.
+
+Deploy the updated website and the updated Apps Script `backend/Code.gs` together. In Apps Script, replace the project's Code.gs with this version and deploy a new web-app version using the existing deployment. Keep the remaining backend files and Script Properties unchanged. Test using a copy of the workbook and a test account before updating production.
+
+The backend automatically adds a `cover` column at the end of an existing Profiles sheet if absent. It preserves existing columns and data, and identifies rows by the authenticated username. If a required original Profiles header is missing, restore it before retrying. Each image is compressed below the Google Sheets cell limit. No new Apps Script permission is required. Changes are saved to the server only after selecting Save profile; a failed save remains unsaved and can be retried.
