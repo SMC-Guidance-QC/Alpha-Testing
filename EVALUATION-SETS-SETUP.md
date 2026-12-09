@@ -23,3 +23,9 @@ Verification in this package used simulated Forms and Drive objects; no actual G
 ## EvalSets header compatibility
 
 This version supports existing `EvalSets` sheets with `id`, `name`, `formsFolderId`, `templateId`, `outputFolderId`, `levelFilter`, `description`, `createdAt`, and `updatedAt` columns. A folder URL or folder ID in `formsFolderId` is read as the set's source. New folder selections are stored as IDs there; existing unrelated columns and rows are not rearranged or overwritten. Any existing placeholder such as `PASTE_YOUR_...` needs a real folder link through the popup. A previous version may have placed a creation date in `templateId`; this update leaves that cell untouched. The online workbook engine continues to use its existing `EVAL_TEMPLATE_ID` script property.
+
+## Manage sets
+
+In the set picker, **Edit** changes the name or folder link. Folder changes do not move existing files. Renaming does not change the labels on previously saved K2 paper batches, which may still refer to the old name. **Remove** moves a set to **View removed sets**; it does not delete the Drive folder, forms, generated files, or paper batches. Restore a removed set from that list. A set saved only on this browser by the earlier local-only picker is removed from that browser and cannot be restored from the shared removed-set list.
+
+Deploy the updated `backend/Code.gs` as a new version of the existing Apps Script web app and publish the updated website. The first time a set is removed, the backend adds an `archivedAt` column to the `EvalSets` sheet if needed, without rearranging existing columns. If a restored set's name or folder is already used by an active set, resolve the conflict before restoring it.

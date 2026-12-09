@@ -570,5 +570,5 @@ SMC.evalexport = (function () {
         autoMount();
     }
 
-    return { mount: mount, refresh: loadBatches, build: run, diagnose: diagnose, saved: loadSaved, preview: openPreview };
+    return { mount: mount, refresh: loadBatches, build: run, diagnose: diagnose, saved: loadSaved, preview: openPreview, isBusy: function() { return busy; } };
 })();

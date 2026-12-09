@@ -223,6 +223,10 @@ SMC.api = (function () {
         listShares: function () { return call('listShares', {}); },
         revokeShare: function (token) { return call('revokeShare', { token: token }); },
         listEvalSets: function () { return call('listEvalSets', {}); },
-        saveEvalSet: function (data) { return call('saveEvalSet', data); }
+        saveEvalSet: function (data) { return call('saveEvalSet', data); },
+        evalSetManagerInfo: function () { return call('evalSetManagerInfo', {}); },
+        listArchivedEvalSets: function () { return call('listArchivedEvalSets', {}); },
+        removeEvalSet: function (data) { return call('removeEvalSet', data); },
+        restoreEvalSet: function (data) { return call('restoreEvalSet', data); }
     };
 })();

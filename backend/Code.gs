@@ -153,6 +153,10 @@ function doPost(e) {
             case 'previewK2TeacherResults': return ok(handlePreviewK2TeacherResults(requireStaff(session), payload));
             case 'updateK2BatchDetails': return ok(handleUpdateK2BatchDetails(requireStaff(session), payload));
             case 'listEvalSets': return ok(handleListEvalSets(requireStaff(session)));
+            case 'evalSetManagerInfo': requireStaff(session); return ok({ setManagerVersion: 1 });
+            case 'listArchivedEvalSets': return ok(handleListEvalSets(requireStaff(session), true));
+            case 'removeEvalSet': return ok(handleSetArchive(requireStaff(session), payload, true));
+            case 'restoreEvalSet': return ok(handleSetArchive(requireStaff(session), payload, false));
             case 'saveEvalSet': return ok(handleSaveEvalSet(requireStaff(session), payload));
             case 'getMaintenance': return ok(handleGetMaintenance(session));
             case 'setMaintenance': return ok(handleSetMaintenance(requireAdmin(session), payload));
@@ -1566,7 +1570,7 @@ function testPassword() {
         Logger.log('NO MATCH \u2717  Wrong password, OR the PEPPER property changed since the admin was seeded. Fix: run resetAdmin() with the password you want.');
 }
 var EVAL_CONFIG_HEADERS = ['id', 'gradeLevel', 'templateType', 'sheetId', 'tabName', 'mapping', 'updatedAt'];
-var EVAL_SET_HEADERS = ['id', 'name', 'googleFormUrl', 'createdAt', 'folderUrl'];
+var EVAL_SET_HEADERS = ['id', 'name', 'googleFormUrl', 'createdAt', 'folderUrl', 'archivedAt'];
 function evalSetSheet() { return sheetOrCreate('EvalSets', EVAL_SET_HEADERS); }
 function evalFolderIdFromUrl(url) {
     var match = String(url || '').trim().match(/^https:\/\/drive\.google\.com\/(?:drive\/(?:u\/\d+\/)?folders\/([a-zA-Z0-9_-]+)|open\?id=([a-zA-Z0-9_-]+))(?:[?&#/].*)?$/i);
@@ -1581,15 +1585,15 @@ function evalFolderIdFromCell(value) {
 }
 function evalSetsColumns(row) {
     var head = row.map(function (h) { return String(h).trim().toLowerCase(); });
-    var c = { id: head.indexOf('id'), name: head.indexOf('name'), url: head.indexOf('googleformurl'), createdAt: head.indexOf('createdat'), folderUrl: head.indexOf('folderurl'), formsFolderId: head.indexOf('formsfolderid') };
+    var c = { id: head.indexOf('id'), name: head.indexOf('name'), url: head.indexOf('googleformurl'), createdAt: head.indexOf('createdat'), folderUrl: head.indexOf('folderurl'), formsFolderId: head.indexOf('formsfolderid'), archivedAt: head.indexOf('archivedat'), updatedAt: head.indexOf('updatedat') };
     if (c.id < 0 || c.name < 0) throw httpError('EvalSets must have id and name columns. Existing data was not changed.', 'CONFIG');
     return c;
 }
-function handleListEvalSets(session) {
+function handleListEvalSets(session, archivedOnly) {
     var values = evalSetSheet().getDataRange().getValues();
     if (!values.length) return [];
     var c = evalSetsColumns(values[0]);
-    return values.slice(1).filter(function (r) { return r[c.id] && r[c.name]; }).map(function (r) {
+    return values.slice(1).filter(function (r) { return r[c.id] && r[c.name] && (!!(c.archivedAt >= 0 && r[c.archivedAt]) === !!archivedOnly); }).map(function (r) {
         var oldUrl = c.url < 0 ? '' : String(r[c.url] || '');
         var folderId = evalFolderIdFromCell(c.folderUrl < 0 ? '' : r[c.folderUrl]) ||
             evalFolderIdFromCell(c.formsFolderId < 0 ? '' : r[c.formsFolderId]) || evalFolderIdFromUrl(oldUrl);
@@ -1607,7 +1611,8 @@ function saveEvalSetLocked(session, p) {
     p = p || {};
     var name = String(p.name || '').trim(), formUrl = String(p.url || '').trim();
     var folderUrl = String(p.folderUrl || '').trim(), id = String(p.id || '').trim(), folderId = '';
-    if (!name || (!folderUrl && !formUrl)) throw httpError('Enter a set name and a Drive folder link.', 'BAD_REQUEST');
+    if (!name || (!id && !folderUrl && !formUrl)) throw httpError('Enter a set name and a Drive folder link.', 'BAD_REQUEST');
+    if (name.length > 120 || /^=/.test(name)) throw httpError('Use a set name of 120 characters or fewer that does not start with =.', 'BAD_REQUEST');
     if (folderUrl) {
         folderId = evalFolderIdFromUrl(folderUrl);
         if (!folderId) throw httpError('Enter a valid Google Drive folder link.', 'BAD_REQUEST');
@@ -1619,6 +1624,20 @@ function saveEvalSetLocked(session, p) {
     }
     var sh = evalSetSheet(), values = sh.getDataRange().getValues();
     var head = values[0].slice(), c = evalSetsColumns(head);
+    var currentRow = -1;
+    if (id) {
+        for (var n = 1; n < values.length; n++) if (String(values[n][c.id]) === id && !(c.archivedAt >= 0 && values[n][c.archivedAt])) { currentRow = n; break; }
+        if (currentRow < 0) throw httpError('Evaluation set not found. Refresh the list.', 'NOT_FOUND');
+        if (p.expectedName !== undefined && String(values[currentRow][c.name]) !== String(p.expectedName)) throw httpError('This set was changed by someone else. Reopen it and try again.', 'CONFLICT');
+        if (p.expectedFolderUrl !== undefined) {
+            var currentSet = handleListEvalSets(session).filter(function(set) { return set.id === id; })[0];
+            if (!currentSet || currentSet.folderUrl !== String(p.expectedFolderUrl)) throw httpError('The set folder changed. Reopen it and try again.', 'CONFLICT');
+        }
+    }
+    if (!id || String(values[currentRow][c.name]) !== name) {
+        if (handleListEvalSets(session).some(function(set) { return set.id !== id && set.name.toLowerCase() === name.toLowerCase(); }))
+            throw httpError('Another active evaluation set already has this name.', 'BAD_REQUEST');
+    }
     function addColumn(label) {
         var col = head.length;
         if (sh.getMaxColumns() < col + 1) sh.insertColumnsAfter(sh.getMaxColumns(), col + 1 - sh.getMaxColumns());
@@ -1629,13 +1648,13 @@ function saveEvalSetLocked(session, p) {
     if (formUrl && c.url < 0) c.url = addColumn('googleFormUrl');
     if (!id && c.createdAt < 0) c.createdAt = addColumn('createdAt');
     if (id) {
-        for (var r = 1; r < values.length; r++) if (String(values[r][c.id]) === id) {
-            if (folderUrl && c.formsFolderId >= 0) sh.getRange(r + 1, c.formsFolderId + 1).setValue(folderId);
-            if (folderUrl && c.folderUrl >= 0) sh.getRange(r + 1, c.folderUrl + 1).setValue(folderUrl);
-            if (formUrl && c.url >= 0) sh.getRange(r + 1, c.url + 1).setValue(formUrl);
-            return { id: id, name: String(values[r][c.name]), folderUrl: folderUrl };
-        }
-        throw httpError('Evaluation set not found.', 'NOT_FOUND');
+        var r = currentRow;
+        sh.getRange(r + 1, c.name + 1).setValue(name);
+        if (folderUrl && c.formsFolderId >= 0) sh.getRange(r + 1, c.formsFolderId + 1).setValue(folderId);
+        if (folderUrl && c.folderUrl >= 0) sh.getRange(r + 1, c.folderUrl + 1).setValue(folderUrl);
+        if (formUrl && c.url >= 0) sh.getRange(r + 1, c.url + 1).setValue(formUrl);
+        if (c.updatedAt >= 0) sh.getRange(r + 1, c.updatedAt + 1).setValue(new Date().toISOString());
+        return { id: id, name: name, folderUrl: folderUrl, setManagerVersion: 1 };
     }
     id = Utilities.getUuid();
     var row = new Array(head.length).fill('');
@@ -1645,7 +1664,36 @@ function saveEvalSetLocked(session, p) {
     if (c.formsFolderId >= 0 && folderId) row[c.formsFolderId] = folderId;
     if (c.folderUrl >= 0 && folderUrl) row[c.folderUrl] = folderUrl;
     sh.appendRow(row);
-    return { id: id, name: name, folderUrl: folderUrl };
+    return { id: id, name: name, folderUrl: folderUrl, setManagerVersion: 1 };
+}
+// Removing a set archives its record only. Drive files and paper batches are untouched.
+function handleSetArchive(session, p, archive) {
+    var lock = LockService.getScriptLock(); lock.waitLock(30000);
+    try {
+        var id = String(p && p.id || '').trim();
+        if (!id) throw httpError('Missing evaluation set id.', 'BAD_REQUEST');
+        var sh = evalSetSheet(), values = sh.getDataRange().getValues(), head = values[0].slice(), c = evalSetsColumns(head), row = -1;
+        for (var r = 1; r < values.length; r++) if (String(values[r][c.id]) === id) { row = r; break; }
+        if (row < 0) throw httpError('Evaluation set not found. Refresh the list.', 'NOT_FOUND');
+        var name = String(values[row][c.name] || '');
+        if (p.expectedName !== undefined && name !== String(p.expectedName)) throw httpError('This set was changed by someone else. Reopen it and try again.', 'CONFLICT');
+        var isArchived = !!(c.archivedAt >= 0 && values[row][c.archivedAt]);
+        if (isArchived === archive) throw httpError(archive ? 'This set is already removed.' : 'This set is already active.', 'CONFLICT');
+        if (!archive) {
+            var removed = handleListEvalSets(session, true).filter(function(set) { return set.id === id; })[0];
+            var active = handleListEvalSets(session);
+            if (active.some(function(set) { return set.name.toLowerCase() === name.toLowerCase(); })) throw httpError('An active set has the same name. Rename it before restoring this set.', 'CONFLICT');
+            if (removed && removed.folderUrl && active.some(function(set) { return set.folderUrl === removed.folderUrl; })) throw httpError('An active set uses this folder. Change its folder before restoring this set.', 'CONFLICT');
+        }
+        if (c.archivedAt < 0) {
+            c.archivedAt = head.length;
+            if (sh.getMaxColumns() < c.archivedAt + 1) sh.insertColumnsAfter(sh.getMaxColumns(), c.archivedAt + 1 - sh.getMaxColumns());
+            sh.getRange(1, c.archivedAt + 1).setValue('archivedAt');
+        }
+        sh.getRange(row + 1, c.archivedAt + 1).setValue(archive ? new Date().toISOString() : '');
+        if (c.updatedAt >= 0) sh.getRange(row + 1, c.updatedAt + 1).setValue(new Date().toISOString());
+        return { id: id, archived: archive, setManagerVersion: 1 };
+    } finally { lock.releaseLock(); }
 }
 function evalFormsFolderForSet(p) {
     var id = String(p && p.setId || '').trim();
