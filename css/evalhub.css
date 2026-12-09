@@ -67,3 +67,6 @@
 :root[data-theme="dark"] .etp-close{background:#2a2f38}
 :root[data-theme="dark"] .etp-add-btn:hover{background:rgba(39,131,222,.12)}
 :root[data-theme="dark"] .etp-form-modal input,:root[data-theme="dark"] .etp-form-modal select{background:#252a31;border-color:var(--line);color:var(--ink)}
+/* The set list lives in the popup rather than on the page. */
+.eval-choose-prompt[hidden]{display:none!important}.eval-choose-prompt{max-width:420px;margin:40px auto}
+.etp-set-row{display:flex;gap:8px;align-items:stretch}.etp-set-row .etp-term-card{flex:1;min-width:0;grid-template-columns:40px 1fr auto}.etp-edit{padding:8px 10px;border:1px solid var(--line,#e2e6ed);border-radius:10px;background:var(--paper,#fff);color:#2783de;font:600 12px Outfit,system-ui,sans-serif;cursor:pointer}.etp-form-modal small{display:block;margin-top:7px;color:var(--mist,#6b7a95);font-size:12px;line-height:1.4}.etp-error{color:#b83232;font-size:13px;line-height:1.45}.etp-form-actions button:disabled{opacity:.6;cursor:wait}

@@ -1,0 +1,13 @@
+# Evaluation sets: folder links and deployment
+
+The Teachers Evaluation tab opens a set picker. Create a set with a name and the Google Drive folder containing the teacher folders and response files. Select a set, then open **Online evaluation workbooks**. The teacher list, preview, diagnosis, builds and generated-file list use that set's folder. Give each set its own folder. Builds save to `Generated Evaluations` inside that folder; rebuilding can replace earlier generated files.
+
+Existing evaluation sets are preserved. Use **Folder link** in the picker to connect a folder to an existing set. Sets created only in the previous browser-local popup appear in that same browser and can be migrated by adding a folder; this does not delete their former files. Changing a folder link does not move existing files.
+
+## Deploy
+
+1. In the existing Apps Script project, replace the contents of **both** `Code.gs` and `EvalExport.gs` with the corresponding files from this package. Keep the existing script properties, templates and spreadsheet. Do not create a new deployment URL unless you also update the website configuration.
+2. Select **Deploy → Manage deployments → Edit**, choose **New version**, and deploy. Approve any authorization requests. The Google account that runs the web app needs access to each linked Drive folder, including permission to create and edit output files.
+3. Publish the website files and refresh the site. Sign in as staff, create or connect two sets with different Drive folders, then use **Preview** in each set to verify the teacher lists and sources before building. Preview does not create workbooks.
+
+The folder selection applies to **Online evaluation workbooks**. The Kinder–Grade 2 paper encoder retains its existing shared storage and is not separated by set. No live Google Drive or Apps Script deployment was tested in this package.

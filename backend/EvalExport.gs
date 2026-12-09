@@ -661,12 +661,13 @@ function evalIsChildOf(folder, parent) {
  * so this moves such a folder back in rather than starting a second one and
  * splitting the results across two places.
  */
-function evalOutputFolder() {
-    var root = formsFolder();
+function evalOutputFolder(root) {
+    var explicitRoot = !!root;
+    root = root || formsFolder();
 
     // An explicit override is honoured only if it really lives under the forms
     // folder. A stale id pointing at My Drive is exactly the reported bug.
-    var id = prop('EVAL_OUTPUT_FOLDER', '');
+    var id = explicitRoot ? '' : prop('EVAL_OUTPUT_FOLDER', '');
     if (id) {
         try {
             var pinned = DriveApp.getFolderById(id);
@@ -677,6 +678,9 @@ function evalOutputFolder() {
     // Correct location.
     var existing = root.getFoldersByName('Generated Evaluations');
     if (existing.hasNext()) return existing.next();
+
+    // Never move an unrelated folder into a set-specific folder.
+    if (explicitRoot) return root.createFolder('Generated Evaluations');
 
     // Rescue a stray folder from My Drive so past builds are not orphaned.
     try {
@@ -724,8 +728,13 @@ function evalTeacherFolder(outFolder, teacherLabel) {
  * Lists everything already built, grouped by teacher folder, so the website
  * can link straight to past results instead of rebuilding them.
  */
-function handleListGeneratedEvals(session) {
-    var outFolder = evalOutputFolder();
+function handleListGeneratedEvals(session, p) {
+    var outFolder;
+    if (p && p.setId) {
+        var root = evalFormsFolderForSet(p), existing = root.getFoldersByName('Generated Evaluations');
+        if (!existing.hasNext()) return { outputFolder: 'Generated Evaluations', outputFolderUrl: '', teachers: [], looseFiles: [], totalFiles: 0 };
+        outFolder = existing.next();
+    } else outFolder = evalOutputFolder();
     var teachers = [], totalFiles = 0;
 
     function describe(f) {
@@ -797,8 +806,8 @@ function evalReadResponseFile(file) {
 }
 
 /** Lists the teacher batches (subfolders) available to build. */
-function handleListEvalBatches(session) {
-    var root = formsFolder();
+function handleListEvalBatches(session, p) {
+    var root = evalFormsFolderForSet(p);
     var out = [];
 
     // Only the top-level teacher folders are listed here. Counting the files
@@ -843,12 +852,14 @@ function handleBuildEvalWorkbooks(session, p) {
     p = p || {};
     var levelFilter = evalNormalizeLevelFilter(p.level);
     var templateId = evalTemplateFileId();
-    var root = formsFolder();
+    var root = evalFormsFolderForSet(p);
 
     var batches = [];
     var walkCtx = evalNewBudget();   // one shared budget for the whole request
     if (p.folderId) {
         var one = DriveApp.getFolderById(String(p.folderId));
+        if (p.setId && !evalSubFolders(root).some(function (folder) { return folder.getId() === one.getId(); }))
+            throw httpError('The teacher folder is not in the selected evaluation set.', 'BAD_REQUEST');
         batches.push({ name: one.getName(), folder: one, entries: evalCollectEntries(one, '', 0, {}, [], walkCtx) });
     } else {
         // One batch per teacher folder, following folder shortcuts.
@@ -871,7 +882,7 @@ function handleBuildEvalWorkbooks(session, p) {
         if (rootEntries.length) batches.push({ name: '', folder: root, entries: rootEntries });
     }
 
-    var outFolder = p.dryRun ? null : evalOutputFolder();
+    var outFolder = p.dryRun ? null : (p.setId ? evalOutputFolder(root) : evalOutputFolder());
     var created = [], notes = ['Evaluation engine R45 active — K2 response counts are reconciled, manual-paper totals are response-weighted, and saved batch details can be edited; repeated build notes remain deduplicated, identity metadata is excluded from comments, and staff DOCX access remains active.'];
 
     var totalEntries = 0;
@@ -2787,8 +2798,8 @@ function evalCollectEntries(folder, pathLabel, depth, seenFiles, out, ctx) {
  * Raw folder report. Lists EVERY entry with its real mime type, so a folder
  * that appears empty can be diagnosed without guessing.
  */
-function handleDiagnoseEvalFolder(session) {
-    var root = formsFolder();
+function handleDiagnoseEvalFolder(session, p) {
+    var root = evalFormsFolderForSet(p);
     var rows = [];
     var counts = { usable: 0, skipped: 0, folders: 0, shortcutFolders: 0, loops: 0 };
     var ctx = evalNewBudget();

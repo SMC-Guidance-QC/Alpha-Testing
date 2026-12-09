@@ -8,7 +8,7 @@
 <link rel="icon" type="image/x-icon" href="assets/favicon.ico">
 <link rel="stylesheet" href="css/eval-export.css?v=20261012r45">
 <link rel="stylesheet" href="css/k2manual.css?v=20261012r45">
-<link rel="stylesheet" href="css/evalhub.css?v=20261012r45">
+<link rel="stylesheet" href="css/evalhub.css?v=20261207sets">
 <link rel="shortcut icon" href="assets/favicon.ico">
 <link rel="apple-touch-icon" href="assets/favicon.ico">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
@@ -320,24 +320,7 @@ Authentication and student data are handled by a secure server. No passwords, re
 
 <div id="evalView" style="display:none">
 <div class="eval-hub" id="evalHub">
-  <section class="eval-hub-sets" id="evalHubSets">
-    <div class="eval-hub-hero">
-      <span class="eval-hub-eyebrow">Teachers Evaluation</span>
-      <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap">
-        <div style="flex:1;min-width:280px">
-          <h2>Evaluation Sets</h2>
-          <p>Select an evaluation period to manage workbooks and paper encoding.</p>
-        </div>
-        <button class="eval-add-set-btn" id="evalAddSetBtn" type="button">
-          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          Create New Set
-        </button>
-      </div>
-    </div>
-    <div class="eval-set-grid" id="evalSetGrid">
-      <div class="eval-set-loading"><div class="spin"></div><p>Loading evaluation sets...</p></div>
-    </div>
-  </section>
+  <div id="evalChoosePrompt" class="eval-choose-prompt"><button type="button" class="eval-add-set-btn" id="evalChooseBtn">Choose an evaluation set</button></div>
 
   <section class="eval-hub-landing" id="evalHubLanding" hidden>
     <div class="eval-hub-hero">
@@ -353,7 +336,7 @@ Authentication and student data are handled by a secure server. No passwords, re
       </button>
       <button class="eval-tool-card k2" type="button" data-eval-open="k2">
         <span class="eval-tool-icon"><svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M4 3h16v18H4z"/><path d="M8 8h8M8 12h8M8 16h5"/><path d="M17 15l1.5 1.5L21 14"/></svg></span>
-        <span class="eval-tool-copy"><strong>Kinder–Grade 2 paper encoder</strong><span>Encode paper responses in one batch, then create the compiled PDF and results.</span><span class="eval-tool-meta">Manual paper forms</span></span><span class="eval-tool-arrow">→</span>
+        <span class="eval-tool-copy"><strong>Kinder–Grade 2 paper encoder</strong><span>Encode paper responses in one batch, then create the compiled PDF and results. Paper batches use shared storage and are not separated by the selected set.</span><span class="eval-tool-meta">Manual paper forms</span></span><span class="eval-tool-arrow">→</span>
       </button>
     </div>
     <div class="eval-hub-steps" aria-label="Evaluation workflow"><div class="eval-hub-step"><b>1</b><span>Choose the correct evaluation tool</span></div><div class="eval-hub-step"><b>2</b><span>Review entries before generating files</span></div><div class="eval-hub-step"><b>3</b><span>Open completed files from Google Drive</span></div></div>
@@ -572,14 +555,14 @@ Save PDF</button>
 </div>
 <script src="js/config.js?v=20261012r45"></script>
 <script src="js/ui.js?v=20261012r45"></script>
-<script src="js/api.js?v=20261012r45"></script>
+<script src="js/api.js?v=20261207sets"></script>
 <script src="js/auth.js?v=20261012r45"></script>
 <script src="js/charts.js?v=20261012r45"></script>
 <script src="js/export.js?v=20261012r45"></script>
 <script src="js/records.js?v=20261012r45"></script>
 <script src="js/procedures.js?v=20261012r45"></script>
-<script src="js/evalhub.js?v=20261012r45"></script>
-<script src="js/evalexport.js?v=20261012r45"></script>
+<script src="js/evalhub.js?v=20261207sets"></script>
+<script src="js/evalexport.js?v=20261207sets"></script>
 <script src="js/k2manual.js?v=20261012r45"></script>
 <script src="js/profile.js?v=20261012r45"></script>
 <script src="js/settings.js?v=20261012r45"></script>

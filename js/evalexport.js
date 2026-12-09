@@ -6,6 +6,9 @@ SMC.evalexport = (function () {
     'use strict';
 
     var busy = false;
+    function selectedSetId() { return SMC.evalhub && SMC.evalhub.getSelectedSetId ? SMC.evalhub.getSelectedSetId() : ''; }
+    function setRevision() { return SMC.evalhub && SMC.evalhub.getRevision ? SMC.evalhub.getRevision() : 0; }
+    function setOptions() { return { setId: selectedSetId() }; }
 
 
 
@@ -166,7 +169,10 @@ SMC.evalexport = (function () {
         if (!window.SMC || !SMC.api || !SMC.api.listGeneratedEvals) return;
         var host = document.getElementById('exSaved');
         if (host && announce) host.innerHTML = '<div class="ex-saved-sub">Loading...</div>';
-        SMC.api.listGeneratedEvals().then(renderSaved).catch(function (err) {
+        var setId = selectedSetId(), revision = setRevision();
+        if (!setId) { if (host) host.innerHTML = '<div class="ex-saved-sub">Choose an evaluation set first.</div>'; return; }
+        SMC.api.listGeneratedEvals(setOptions()).then(function(res) { if (setId === selectedSetId() && revision === setRevision()) renderSaved(res); }).catch(function (err) {
+            if ((setId !== selectedSetId() || revision !== setRevision())) return;
             if (!host) return;
             host.innerHTML = '<div class="ex-saved-head"><div class="ex-saved-sub">' +
                 'Could not list the generated workbooks. ' + esc(err && err.message ? err.message : String(err)) +
@@ -282,7 +288,10 @@ SMC.evalexport = (function () {
 
     function loadBatches() {
         if (!window.SMC || !SMC.api || !SMC.api.listEvalBatches) return;
-        SMC.api.listEvalBatches().then(function (res) {
+        var setId = selectedSetId(), revision = setRevision();
+        if (!setId) { status('Choose an evaluation set first.'); return; }
+        SMC.api.listEvalBatches(setOptions()).then(function (res) {
+            if ((setId !== selectedSetId() || revision !== setRevision())) return;
             var sel = document.getElementById('exBatch');
             if (!sel || !res) return;
             var batches = res.batches || [];
@@ -311,6 +320,7 @@ SMC.evalexport = (function () {
                         : ''));
             }
         }).catch(function (err) {
+            if ((setId !== selectedSetId() || revision !== setRevision())) return;
             status('Could not list the Drive folder: ' + esc(err && err.message ? err.message : err), 'err');
         });
     }
@@ -364,7 +374,9 @@ SMC.evalexport = (function () {
             return;
         }
         var sel = document.getElementById('exBatch');
-        var payload = { dryRun: !!dryRun };
+        var setId = selectedSetId(), revision = setRevision();
+        if (!setId) { toast('Choose an evaluation set first.', 'error'); return; }
+        var payload = { dryRun: !!dryRun, setId: setId };
         if (sel && sel.value) payload.folderId = sel.value;
         var level = document.getElementById('exLevel');
         payload.level = level && level.value ? level.value : 'all';
@@ -376,6 +388,7 @@ SMC.evalexport = (function () {
 
         SMC.api.buildEvalWorkbooks(payload).then(function (res) {
             setBusy(false);
+            if ((setId !== selectedSetId() || revision !== setRevision())) return;
             var n = (res.files || []).length;
             var left = (res && res.remaining) || [];
             status((dryRun
@@ -388,6 +401,7 @@ SMC.evalexport = (function () {
             if (!dryRun) toast(n + ' evaluation workbook(s) and Word report(s) built.', 'success');
         }).catch(function (err) {
             setBusy(false);
+            if ((setId !== selectedSetId() || revision !== setRevision())) return;
             var msg = err && err.message ? err.message : String(err);
             status('Failed: ' + esc(msg), 'err');
             toast(msg, 'error');
@@ -404,8 +418,11 @@ SMC.evalexport = (function () {
         setBusy(true, 'Scanning...');
         status('Scanning the Drive folder, including subfolders and shortcuts...');
 
-        SMC.api.diagnoseEvalFolder().then(function (res) {
+        var setId = selectedSetId(), revision = setRevision();
+        if (!setId) { setBusy(false); toast('Choose an evaluation set first.', 'error'); return; }
+        SMC.api.diagnoseEvalFolder(setOptions()).then(function (res) {
             setBusy(false);
+            if ((setId !== selectedSetId() || revision !== setRevision())) return;
             var c = res.counts || {};
             var secs = res.elapsedMs ? ' in ' + (res.elapsedMs / 1000).toFixed(1) + 's' : '';
             status('Folder <b>' + esc(res.folderName) + '</b>: ' +
@@ -420,7 +437,7 @@ SMC.evalexport = (function () {
             if (!el) return;
             if (!rows.length) {
                 el.innerHTML = '<p class="ex-empty">The folder is empty, or the Google account running ' +
-                    'the script cannot see inside it. Check FORMS_FOLDER_ID and that the folder is ' +
+                    'the script cannot see inside it. Check the set’s folder link and that the folder is ' +
                     'shared with that account.</p>';
                 return;
             }
@@ -450,6 +467,7 @@ SMC.evalexport = (function () {
             el.innerHTML = html;
         }).catch(function (err) {
             setBusy(false);
+            if ((setId !== selectedSetId() || revision !== setRevision())) return;
             var msg = err && err.message ? err.message : String(err);
             status('Diagnose failed: ' + esc(msg), 'err');
             toast(msg, 'error');

@@ -1,6 +1,6 @@
 /* SMC Guidance Center - service worker (PWA app shell) */
 "use strict";
-var CACHE = 'smc-alpha-evaluation-r45-k2-counts-editing-style-20261012r45';
+var CACHE = 'smc-alpha-evaluation-sets-20261207';
 var CORE = [
   './',
   './index.html',

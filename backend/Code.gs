@@ -138,10 +138,10 @@ function doPost(e) {
             case 'processEval': return ok(handleProcessEval(requireStaff(session), payload));
             case 'quickProcessEval': return ok(handleQuickProcess(requireStaff(session), payload));
             case 'listForms': return ok(handleListForms(requireStaff(session)));
-            case 'listEvalBatches': return ok(handleListEvalBatches(requireStaff(session)));
+            case 'listEvalBatches': return ok(handleListEvalBatches(requireStaff(session), payload));
             case 'buildEvalWorkbooks': return ok(handleBuildEvalWorkbooks(requireStaff(session), payload));
-            case 'diagnoseEvalFolder': return ok(handleDiagnoseEvalFolder(requireStaff(session)));
-            case 'listGeneratedEvals': return ok(handleListGeneratedEvals(requireStaff(session)));
+            case 'diagnoseEvalFolder': return ok(handleDiagnoseEvalFolder(requireStaff(session), payload));
+            case 'listGeneratedEvals': return ok(handleListGeneratedEvals(requireStaff(session), payload));
             case 'getFormResponses': return ok(handleGetFormResponses(requireStaff(session), payload));
             case 'saveK2Batch': return ok(handleSaveK2Batch(requireStaff(session), payload));
             case 'listK2Batches': return ok(handleListK2Batches(requireStaff(session), payload));
@@ -1566,36 +1566,71 @@ function testPassword() {
         Logger.log('NO MATCH \u2717  Wrong password, OR the PEPPER property changed since the admin was seeded. Fix: run resetAdmin() with the password you want.');
 }
 var EVAL_CONFIG_HEADERS = ['id', 'gradeLevel', 'templateType', 'sheetId', 'tabName', 'mapping', 'updatedAt'];
-var EVAL_SET_HEADERS = ['id', 'name', 'googleFormUrl', 'createdAt'];
-
+var EVAL_SET_HEADERS = ['id', 'name', 'googleFormUrl', 'createdAt', 'folderUrl'];
 function evalSetSheet() { return sheetOrCreate('EvalSets', EVAL_SET_HEADERS); }
-
+function evalFolderIdFromUrl(url) {
+    var match = String(url || '').trim().match(/^https:\/\/drive\.google\.com\/(?:drive\/(?:u\/\d+\/)?folders\/([a-zA-Z0-9_-]+)|open\?id=([a-zA-Z0-9_-]+))(?:[?&#/].*)?$/i);
+    return match ? (match[1] || match[2]) : '';
+}
 function handleListEvalSets(session) {
-    var sh = evalSetSheet();
-    var values = sh.getDataRange().getValues();
+    var values = evalSetSheet().getDataRange().getValues();
     if (values.length < 2) return [];
     var head = values[0].map(function (h) { return String(h).trim().toLowerCase(); });
-    var c = { id: head.indexOf('id'), name: head.indexOf('name'), url: head.indexOf('googleformurl'), createdAt: head.indexOf('createdat') };
-    var out = [];
-    for (var r = 1; r < values.length; r++) {
-        out.push({
-            id: String(values[r][c.id] || ''),
-            name: String(values[r][c.name] || ''),
-            url: String(values[r][c.url] || ''),
-            createdAt: String(values[r][c.createdAt] || '')
-        });
-    }
-    return out;
+    var c = { id: head.indexOf('id'), name: head.indexOf('name'), url: head.indexOf('googleformurl'), createdAt: head.indexOf('createdat'), folderUrl: head.indexOf('folderurl') };
+    return values.slice(1).filter(function (r) { return r[c.id] && r[c.name]; }).map(function (r) {
+        var oldUrl = c.url < 0 ? '' : String(r[c.url] || '');
+        return { id: String(r[c.id]), name: String(r[c.name]), url: oldUrl,
+            folderUrl: (c.folderUrl < 0 ? '' : String(r[c.folderUrl] || '')) || (evalFolderIdFromUrl(oldUrl) ? oldUrl : ''),
+            createdAt: c.createdAt < 0 ? '' : String(r[c.createdAt] || '') };
+    });
 }
-
 function handleSaveEvalSet(session, p) {
-    var name = String(p.name || '').trim();
-    var url = String(p.url || '').trim();
-    if (!name || !url) throw httpError('Name and Google Form Link are required.', 'BAD_REQUEST');
-    var sh = evalSetSheet();
-    var id = 'es' + Date.now();
-    sh.appendRow([id, name, url, new Date().toISOString()]);
-    return { id: id };
+    var lock = LockService.getScriptLock();
+    lock.waitLock(30000);
+    try { return saveEvalSetLocked(session, p); } finally { lock.releaseLock(); }
+}
+function saveEvalSetLocked(session, p) {
+    p = p || {};
+    var name = String(p.name || '').trim(), formUrl = String(p.url || '').trim();
+    var folderUrl = String(p.folderUrl || '').trim(), id = String(p.id || '').trim();
+    if (!name || (!folderUrl && !formUrl)) throw httpError('Enter a set name and a Drive folder link.', 'BAD_REQUEST');
+    if (folderUrl) {
+        var folderId = evalFolderIdFromUrl(folderUrl);
+        if (!folderId) throw httpError('Enter a valid Google Drive folder link.', 'BAD_REQUEST');
+        try { DriveApp.getFolderById(folderId).getName(); }
+        catch (e) { throw httpError('The backend cannot access this Drive folder. Share it with the account running the script.', 'BAD_REQUEST'); }
+        var sets = handleListEvalSets(session);
+        if (sets.some(function (s) { return s.id !== id && evalFolderIdFromUrl(s.folderUrl) === folderId; }))
+            throw httpError('This folder is already used by another evaluation set. Choose a separate folder to keep results apart.', 'BAD_REQUEST');
+    }
+    var sh = evalSetSheet(), values = sh.getDataRange().getValues();
+    var head = values[0].map(function (h) { return String(h).trim().toLowerCase(); });
+    var cId = head.indexOf('id'), cName = head.indexOf('name'), cUrl = head.indexOf('googleformurl'), cCreated = head.indexOf('createdat'), cFolder = head.indexOf('folderurl');
+    if (cId < 0 || cName < 0 || cUrl < 0 || cCreated < 0) throw httpError('EvalSets sheet headers are missing.', 'CONFIG');
+    if (folderUrl && cFolder < 0) { cFolder = head.length; sh.getRange(1, cFolder + 1).setValue('folderUrl'); }
+    if (id) {
+        for (var r = 1; r < values.length; r++) if (String(values[r][cId]) === id) {
+            if (folderUrl) sh.getRange(r + 1, cFolder + 1).setValue(folderUrl);
+            return { id: id, name: String(values[r][cName]), folderUrl: folderUrl };
+        }
+        throw httpError('Evaluation set not found.', 'NOT_FOUND');
+    }
+    id = Utilities.getUuid();
+    var row = new Array(Math.max(head.length, cFolder + 1)).fill('');
+    row[cId] = id; row[cName] = name; row[cUrl] = formUrl; row[cCreated] = new Date().toISOString();
+    if (cFolder >= 0) row[cFolder] = folderUrl;
+    sh.appendRow(row);
+    return { id: id, name: name, folderUrl: folderUrl };
+}
+function evalFormsFolderForSet(p) {
+    var id = String(p && p.setId || '').trim();
+    if (!id) return formsFolder(); // compatibility with older clients and K2
+    var set = handleListEvalSets(null).filter(function (s) { return s.id === id; })[0];
+    if (!set) throw httpError('Evaluation set not found.', 'NOT_FOUND');
+    var folderId = evalFolderIdFromUrl(set.folderUrl);
+    if (!folderId) throw httpError('Add a Google Drive folder link to this evaluation set first.', 'BAD_REQUEST');
+    try { return DriveApp.getFolderById(folderId); }
+    catch (e) { throw httpError('Cannot access this evaluation set’s Drive folder.', 'BAD_REQUEST'); }
 }
 
 var EVAL_SUMMARY_HEADERS = ['gradeLevel', 'teacher', 'subject', 'docType', 'responses', 'sectionAverages', 'overall', 'updatedAt'];
