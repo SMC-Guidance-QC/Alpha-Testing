@@ -1572,15 +1572,29 @@ function evalFolderIdFromUrl(url) {
     var match = String(url || '').trim().match(/^https:\/\/drive\.google\.com\/(?:drive\/(?:u\/\d+\/)?folders\/([a-zA-Z0-9_-]+)|open\?id=([a-zA-Z0-9_-]+))(?:[?&#/].*)?$/i);
     return match ? (match[1] || match[2]) : '';
 }
+// Older EvalSets sheets store the source as an ID or URL under formsFolderId.
+function evalFolderIdFromCell(value) {
+    var text = String(value || '').trim(), urlId = evalFolderIdFromUrl(text);
+    if (urlId) return urlId;
+    if (/^paste[_ -]/i.test(text)) return '';
+    return /^[a-zA-Z0-9_-]{10,}$/.test(text) ? text : '';
+}
+function evalSetsColumns(row) {
+    var head = row.map(function (h) { return String(h).trim().toLowerCase(); });
+    var c = { id: head.indexOf('id'), name: head.indexOf('name'), url: head.indexOf('googleformurl'), createdAt: head.indexOf('createdat'), folderUrl: head.indexOf('folderurl'), formsFolderId: head.indexOf('formsfolderid') };
+    if (c.id < 0 || c.name < 0) throw httpError('EvalSets must have id and name columns. Existing data was not changed.', 'CONFIG');
+    return c;
+}
 function handleListEvalSets(session) {
     var values = evalSetSheet().getDataRange().getValues();
-    if (values.length < 2) return [];
-    var head = values[0].map(function (h) { return String(h).trim().toLowerCase(); });
-    var c = { id: head.indexOf('id'), name: head.indexOf('name'), url: head.indexOf('googleformurl'), createdAt: head.indexOf('createdat'), folderUrl: head.indexOf('folderurl') };
+    if (!values.length) return [];
+    var c = evalSetsColumns(values[0]);
     return values.slice(1).filter(function (r) { return r[c.id] && r[c.name]; }).map(function (r) {
         var oldUrl = c.url < 0 ? '' : String(r[c.url] || '');
+        var folderId = evalFolderIdFromCell(c.folderUrl < 0 ? '' : r[c.folderUrl]) ||
+            evalFolderIdFromCell(c.formsFolderId < 0 ? '' : r[c.formsFolderId]) || evalFolderIdFromUrl(oldUrl);
         return { id: String(r[c.id]), name: String(r[c.name]), url: oldUrl,
-            folderUrl: (c.folderUrl < 0 ? '' : String(r[c.folderUrl] || '')) || (evalFolderIdFromUrl(oldUrl) ? oldUrl : ''),
+            folderUrl: folderId ? 'https://drive.google.com/drive/folders/' + folderId : '',
             createdAt: c.createdAt < 0 ? '' : String(r[c.createdAt] || '') };
     });
 }
@@ -1592,37 +1606,44 @@ function handleSaveEvalSet(session, p) {
 function saveEvalSetLocked(session, p) {
     p = p || {};
     var name = String(p.name || '').trim(), formUrl = String(p.url || '').trim();
-    var folderUrl = String(p.folderUrl || '').trim(), id = String(p.id || '').trim();
+    var folderUrl = String(p.folderUrl || '').trim(), id = String(p.id || '').trim(), folderId = '';
     if (!name || (!folderUrl && !formUrl)) throw httpError('Enter a set name and a Drive folder link.', 'BAD_REQUEST');
     if (folderUrl) {
-        var folderId = evalFolderIdFromUrl(folderUrl);
+        folderId = evalFolderIdFromUrl(folderUrl);
         if (!folderId) throw httpError('Enter a valid Google Drive folder link.', 'BAD_REQUEST');
         try { DriveApp.getFolderById(folderId).getName(); }
         catch (e) { throw httpError('The backend cannot access this Drive folder. Share it with the account running the script.', 'BAD_REQUEST'); }
         var sets = handleListEvalSets(session);
-        if (sets.some(function (s) { return s.id !== id && evalFolderIdFromUrl(s.folderUrl) === folderId; }))
+        if (sets.some(function (set) { return set.id !== id && evalFolderIdFromUrl(set.folderUrl) === folderId; }))
             throw httpError('This folder is already used by another evaluation set. Choose a separate folder to keep results apart.', 'BAD_REQUEST');
     }
     var sh = evalSetSheet(), values = sh.getDataRange().getValues();
-    var head = values[0].map(function (h) { return String(h).trim().toLowerCase(); });
-    var cId = head.indexOf('id'), cName = head.indexOf('name'), cUrl = head.indexOf('googleformurl'), cCreated = head.indexOf('createdat'), cFolder = head.indexOf('folderurl');
-    if (cId < 0 || cName < 0 || cUrl < 0 || cCreated < 0) throw httpError('EvalSets sheet headers are missing.', 'CONFIG');
-    if (folderUrl && cFolder < 0) {
-        cFolder = head.length;
-        if (sh.getMaxColumns() < cFolder + 1) sh.insertColumnsAfter(sh.getMaxColumns(), cFolder + 1 - sh.getMaxColumns());
-        sh.getRange(1, cFolder + 1).setValue('folderUrl');
+    var head = values[0].slice(), c = evalSetsColumns(head);
+    function addColumn(label) {
+        var col = head.length;
+        if (sh.getMaxColumns() < col + 1) sh.insertColumnsAfter(sh.getMaxColumns(), col + 1 - sh.getMaxColumns());
+        sh.getRange(1, col + 1).setValue(label); head.push(label); return col;
     }
+    // Do not repurpose existing columns: the K2 form link and source folder are different fields.
+    if (folderUrl && c.formsFolderId < 0 && c.folderUrl < 0) c.folderUrl = addColumn('folderUrl');
+    if (formUrl && c.url < 0) c.url = addColumn('googleFormUrl');
+    if (!id && c.createdAt < 0) c.createdAt = addColumn('createdAt');
     if (id) {
-        for (var r = 1; r < values.length; r++) if (String(values[r][cId]) === id) {
-            if (folderUrl) sh.getRange(r + 1, cFolder + 1).setValue(folderUrl);
-            return { id: id, name: String(values[r][cName]), folderUrl: folderUrl };
+        for (var r = 1; r < values.length; r++) if (String(values[r][c.id]) === id) {
+            if (folderUrl && c.formsFolderId >= 0) sh.getRange(r + 1, c.formsFolderId + 1).setValue(folderId);
+            if (folderUrl && c.folderUrl >= 0) sh.getRange(r + 1, c.folderUrl + 1).setValue(folderUrl);
+            if (formUrl && c.url >= 0) sh.getRange(r + 1, c.url + 1).setValue(formUrl);
+            return { id: id, name: String(values[r][c.name]), folderUrl: folderUrl };
         }
         throw httpError('Evaluation set not found.', 'NOT_FOUND');
     }
     id = Utilities.getUuid();
-    var row = new Array(Math.max(head.length, cFolder + 1)).fill('');
-    row[cId] = id; row[cName] = name; row[cUrl] = formUrl; row[cCreated] = new Date().toISOString();
-    if (cFolder >= 0) row[cFolder] = folderUrl;
+    var row = new Array(head.length).fill('');
+    row[c.id] = id; row[c.name] = name;
+    if (c.url >= 0) row[c.url] = formUrl;
+    if (c.createdAt >= 0) row[c.createdAt] = new Date().toISOString();
+    if (c.formsFolderId >= 0 && folderId) row[c.formsFolderId] = folderId;
+    if (c.folderUrl >= 0 && folderUrl) row[c.folderUrl] = folderUrl;
     sh.appendRow(row);
     return { id: id, name: name, folderUrl: folderUrl };
 }

@@ -19,3 +19,7 @@ The original workbook engine is retained: it traverses teacher folders and suppo
 If the selected folder is not confirmed, processing is disabled. Replace both backend files and deploy a **new version** of the existing web app; publishing the website alone does not update Apps Script. After changing access, use **Refresh folder**, then **Preview**. If preview finds no results, use **Diagnose** and check its notes.
 
 Verification in this package used simulated Forms and Drive objects; no actual Google account, deployed Apps Script, or production files were accessed.
+
+## EvalSets header compatibility
+
+This version supports existing `EvalSets` sheets with `id`, `name`, `formsFolderId`, `templateId`, `outputFolderId`, `levelFilter`, `description`, `createdAt`, and `updatedAt` columns. A folder URL or folder ID in `formsFolderId` is read as the set's source. New folder selections are stored as IDs there; existing unrelated columns and rows are not rearranged or overwritten. Any existing placeholder such as `PASTE_YOUR_...` needs a real folder link through the popup. A previous version may have placed a creation date in `templateId`; this update leaves that cell untouched. The online workbook engine continues to use its existing `EVAL_TEMPLATE_ID` script property.
