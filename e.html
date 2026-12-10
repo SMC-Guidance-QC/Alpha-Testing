@@ -5,11 +5,11 @@
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://script.google.com https://script.googleusercontent.com; frame-src https://docs.google.com https://forms.gle https://accounts.google.com; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <title>Teacher evaluations · Stella Maris College</title>
-<link rel="icon" href="assets/favicon.ico"><link rel="stylesheet" href="css/student-portal.css?v=20261210focus1">
-<script defer src="js/config.js?v=20261012r45"></script><script defer src="js/student-portal.js?v=20261210focus1"></script>
+<link rel="icon" href="assets/favicon.ico"><link rel="stylesheet" href="css/student-portal.css?v=20261210fullscreen2">
+<script defer src="js/config.js?v=20261012r45"></script><script defer src="js/student-portal.js?v=20261210fullscreen2"></script>
 </head>
 <body>
-<header class="student-header"><div class="student-header-inner"><img src="assets/logo.jpg" alt="" width="42" height="42"><div><strong>Stella Maris College</strong><span>GUIDANCE OFFICE</span></div><span class="header-label">STUDENT PORTAL</span></div></header>
+<header class="student-header"><div class="student-header-inner"><img src="assets/logo.jpg" alt="" width="42" height="42"><div><strong>Stella Maris College</strong><span>GUIDANCE OFFICE</span></div><span class="header-label">STUDENT PORTAL</span><button type="button" id="fullscreenToggle" class="student-fullscreen-toggle" aria-pressed="false">Enter fullscreen</button></div></header>
 <main class="student-main"><section class="student-intro"><span class="student-eyebrow">TEACHER EVALUATIONS</span><h1>Share your feedback.</h1><p>Select your grade, section, and class number to find the forms assigned to you.</p><div class="student-set" id="portalSet" hidden></div></section>
 <section class="student-card" id="selectionCard" aria-labelledby="chooseTitle"><div class="student-card-head"><div><span class="step-label">STEP 01</span><h2 id="chooseTitle">Find your forms</h2><p>Choose your details exactly as your teacher provided them.</p></div></div>
 <form id="studentSelect"><div class="student-select-grid"><label for="studentGrade">Grade level<select id="studentGrade" required disabled><option value="">Select grade</option></select></label><label for="studentSection">Section<select id="studentSection" required disabled><option value="">Select section</option></select></label><label for="studentNumber">Class number<select id="studentNumber" required disabled><option value="">Select number</option></select></label></div><button class="student-primary" id="findForms" disabled type="submit">Find my forms <span aria-hidden="true">→</span></button></form><p id="studentNotice" class="student-notice" role="status" aria-live="polite">Loading the student portal…</p></section>

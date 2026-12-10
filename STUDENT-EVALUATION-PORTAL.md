@@ -40,4 +40,4 @@ No production site, real Google Form, spreadsheet, or Apps Script deployment was
 
 The schedule has a month calendar. Select a day to see its entries; month arrows, Today, the date field, and search change the view. Teachers in Progress and Evaluations are ordered by name.
 
-On Find my forms, the portal requests fullscreen when the browser supports it; if the request is denied or fullscreen is exited, students can continue or try again. Browsers and devices do not allow a webpage to force or lock fullscreen. The portal warns before leaving with unmarked forms when the browser allows it. Marks are student confirmations, not verified Google Form submissions.
+On the first interaction, the portal requests fullscreen when supported. The header control lets students enter or exit fullscreen; after a deliberate exit it does not automatically re-enter. If the request is denied, students can continue or try again. Browsers and devices do not allow a webpage to force or lock fullscreen. The portal warns before leaving with unmarked forms when the browser allows it. Marks are student confirmations, not verified Google Form submissions.
