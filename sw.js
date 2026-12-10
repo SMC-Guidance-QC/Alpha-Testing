@@ -1,6 +1,6 @@
 /* SMC Guidance Center - service worker (PWA app shell) */
 "use strict";
-var CACHE = 'smc-alpha-evaluation-entry-v2';
+var CACHE = 'smc-alpha-calendar-focus-v1';
 var CORE = [
   './',
   './index.html',

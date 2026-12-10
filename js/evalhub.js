@@ -152,8 +152,7 @@ SMC.evalhub = (function () {
         if (changed) { ['exResults', 'exSaved', 'exStatus'].forEach(function(id) { if (q(id)) q(id).innerHTML = ''; }); if (q('exBatch')) q('exBatch').innerHTML = '<option value="">Loading…</option>'; }
         if (!preserveView) { loadSequence++; closePicker(); }
         if (!preserveView) {
-            if (window.__smcUser && (window.__smcUser.role === 'admin' || window.__smcUser.role === 'co-admin')) activate('students');
-            else home();
+            activate('workbooks');
         }
     }
     function home() { navigation++; active = ''; if (q('evalHubLanding')) q('evalHubLanding').hidden = !selectedSetId; if (q('evalHubWorkspace')) q('evalHubWorkspace').hidden = true; }
@@ -172,7 +171,7 @@ SMC.evalhub = (function () {
                 if (!canEnter && !active && q('evalHubLanding') && q('evalHubWorkspace') && q('evalHubWorkspace').hidden) home();
             } else {
                 if (selectedSetId || desired) { resetSelectedSet(); setStatus('Your previously selected set is unavailable. Choose another set.'); }
-                else setStatus(availableSets.length ? 'Choose an evaluation set to open its schedule and progress.' : 'No evaluation sets yet. Use Manage sets to create one.');
+                else setStatus(availableSets.length ? 'Choose an evaluation set to open its workbooks.' : 'No evaluation sets yet. Use Manage sets to create one.');
                 renderSetControl();
             }
         }).catch(function(e){ if (sequence === loadSequence && user === owner && user === ownerKey()) setStatus('Could not load evaluation sets: ' + (e.message || e) + '. Reopen this tab to retry.'); });
@@ -197,7 +196,7 @@ SMC.evalhub = (function () {
         }
         var staff = window.__smcUser && (window.__smcUser.role === 'admin' || window.__smcUser.role === 'co-admin');
         document.querySelectorAll('[data-eval-open="students"], [data-eval-tool="students"]').forEach(function (el) { el.hidden = !staff; });
-        if (selectedSetId) { if (staff) activate('students'); else home(); }
+        if (selectedSetId) activate('workbooks');
         else { home(); renderSetControl(); }
         refreshSets(!selectedSetId); return true;
     }
