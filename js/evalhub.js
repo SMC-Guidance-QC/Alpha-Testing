@@ -2,7 +2,13 @@
 window.SMC = window.SMC || {};
 SMC.evalhub = (function () {
     var active = '', selectedSetId = '', selectedSetName = '', selectedFolderUrl = '', revision = 0;
-    var localKey = 'smc_eval_terms';
+    var localKey = 'smc_eval_terms', availableSets = [], owner = '', loadSequence = 0, navigation = 0, studentMountedSet = '';
+    function ownerKey() { return String(window.__smcUser && window.__smcUser.username || '').toLowerCase(); }
+    function storageKey() { return 'smc_selected_eval_set:' + owner; }
+    function savedId() { try { return localStorage.getItem(storageKey()) || ''; } catch(e) { return ''; } }
+    function saveId(id) { try { if (id) localStorage.setItem(storageKey(), id); else localStorage.removeItem(storageKey()); } catch(e) {} }
+    function setStatus(text) { if (q('evalSetStatus')) q('evalSetStatus').textContent = text; }
+    function renderSetControl() { var select=q('evalSetSelect'); if (!select) return; select.innerHTML='<option value="">Choose an evaluation set</option>'+availableSets.map(function(s){return '<option value="'+esc(s.id)+'">'+esc(s.name)+'</option>';}).join(''); select.value=selectedSetId; }
     function q(id) { return document.getElementById(id); }
     function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
     function validFolder(url) { return /^https:\/\/drive\.google\.com\/(?:drive\/(?:u\/\d+\/)?folders\/[a-zA-Z0-9_-]+|open\?id=[a-zA-Z0-9_-]+)(?:[?&#/].*)?$/i.test(url); }
@@ -14,7 +20,7 @@ SMC.evalhub = (function () {
         var overlay = document.createElement('div'); overlay.id = 'evalTermPickerOverlay'; overlay.className = 'etp-overlay';
         overlay.innerHTML = '<section class="etp-modal" role="dialog" aria-modal="true" aria-labelledby="etpTitle"><button class="etp-close" type="button" aria-label="Close"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5l8 8M13 5l-8 8"/></svg></button><span class="etp-eyebrow">Teachers Evaluation</span><h2 id="etpTitle">' + esc(title) + '</h2><p>' + esc(intro) + '</p><div id="etpBody"></div></section>';
         document.body.appendChild(overlay);
-        overlay.querySelector('.etp-close').onclick = closePicker;
+        overlay.querySelector('.etp-close').onclick = function(){ closePicker(); refreshSets(false); };
         overlay.addEventListener('keydown', function(e) { if (e.key === 'Escape') closePicker(); });
         return overlay;
     }
@@ -41,7 +47,7 @@ SMC.evalhub = (function () {
                 var item = document.createElement('div'); item.className = 'etp-set-row';
                 var ready = validFolder(set.folderUrl || '');
                 item.innerHTML = '<button type="button" class="etp-term-card"><span class="etp-term-icon">▤</span><span class="etp-term-info"><strong>' + esc(set.name) + '</strong><span>' + (ready ? 'Drive folder connected' : (set.local ? 'Saved on this browser · add a Drive folder' : 'Add a Drive folder to use workbooks')) + '</span></span><span class="etp-term-arrow">→</span></button><div class="etp-row-actions"><button type="button" class="etp-edit" aria-label="Edit ' + esc(set.name) + '">Edit</button><button type="button" class="etp-remove" aria-label="Remove ' + esc(set.name) + '">Remove</button></div>';
-                item.querySelector('.etp-term-card').onclick = function() { if (!ready) openSetForm(set); else pickSet(set); };
+                item.querySelector('.etp-term-card').onclick = function() { if (set.local) openSetForm(set); else pickSet(set); };
                 item.querySelector('.etp-edit').onclick = function() { if (workInProgress()) { q('etpNotice').textContent = 'Wait for the current workbook process to finish before editing a set.'; return; } openSetForm(set); };
                 item.querySelector('.etp-remove').onclick = function() { if (workInProgress()) { q('etpNotice').textContent = 'Wait for the current workbook process to finish before removing a set.'; return; } confirmRemove(set); };
                 list.appendChild(item);
@@ -75,14 +81,13 @@ SMC.evalhub = (function () {
                 if (set && set.local) removeMigrated(set.id);
                 if (!overlay.isConnected) return;
                 var currentFolder = folder || (set && set.folderUrl) || '';
-                if (currentFolder) pickSet({ id: result.id, name: result.name, folderUrl: currentFolder });
-                else openTermPicker();
+                pickSet({ id: result.id, name: result.name, folderUrl: currentFolder });
             }).catch(function(e) { if (!overlay.isConnected) return; btn.disabled = false; error.textContent = e.message || 'Could not save the evaluation set.'; });
         };
         q('etpName').focus();
     }
     function resetSelectedSet() {
-        selectedSetId = ''; selectedSetName = ''; selectedFolderUrl = ''; revision++;
+        selectedSetId = ''; selectedSetName = ''; selectedFolderUrl = ''; studentMountedSet = ''; revision++; saveId(''); renderSetControl(); setStatus('Choose an evaluation set to continue.');
         if (q('evalChoosePrompt')) q('evalChoosePrompt').hidden = false;
         ['exResults', 'exSaved', 'exStatus'].forEach(function(id) { if (q(id)) q(id).innerHTML = ''; });
         if (q('exBatch')) q('exBatch').innerHTML = '<option value="">Choose a set first</option>';
@@ -103,7 +108,7 @@ SMC.evalhub = (function () {
             }
             managerReady().then(function() { return SMC.api.removeEvalSet({ id: set.id, expectedName: set.name }); }).then(function(res) {
                 if (!res || res.setManagerVersion !== 1 || !res.archived) throw new Error('Could not verify removal. Refresh the list.');
-                if (selectedSetId === set.id) resetSelectedSet();
+                availableSets = availableSets.filter(function(s){ return s.id !== set.id; }); if (selectedSetId === set.id) resetSelectedSet(); else renderSetControl();
                 if (overlay.isConnected) openTermPicker();
             }).catch(function(e) { if (!overlay.isConnected) return; btn.disabled = false; error.textContent = e.message || 'Could not remove this set.'; });
         };
@@ -132,19 +137,50 @@ SMC.evalhub = (function () {
             q('etpBack').onclick = openTermPicker;
         }).catch(function(e) { if (!overlay.isConnected) return; body.innerHTML = '<p class="etp-error" role="alert">' + esc(e.message || e) + '</p><button class="etp-archive-link etp-archive-back" type="button" id="etpBack">← Back to sets</button>'; q('etpBack').onclick = openTermPicker; });
     }
-    function pickSet(set) {
-        var changed = selectedSetId !== set.id || selectedFolderUrl !== set.folderUrl;
+    function pickSet(set, preserveView) {
+        if (!set || !set.id) return;
+        if (selectedSetId && selectedSetId !== set.id && workInProgress()) { setStatus('Wait for the current workbook process to finish before switching sets.'); renderSetControl(); return; }
+        var changed = selectedSetId !== set.id || selectedFolderUrl !== (set.folderUrl || '');
         if (changed) revision++;
-        selectedSetId = set.id; selectedSetName = set.name; selectedFolderUrl = set.folderUrl;
+        selectedSetId = set.id; selectedSetName = set.name; selectedFolderUrl = set.folderUrl || '';
+        var index = availableSets.findIndex(function(s){ return s.id === set.id; });
+        if (index < 0) availableSets.push(set); else availableSets[index] = set;
+        saveId(set.id); renderSetControl();
         var label = q('evalSelectedSetName'); if (label) label.textContent = selectedSetName;
-        if (q('evalChoosePrompt')) q('evalChoosePrompt').hidden = true;
+        var isAdmin = window.__smcUser && window.__smcUser.role === 'admin';
+        setStatus((isAdmin ? 'Schedule and progress are available in the evaluation workspace.' : 'The evaluation workspace is ready. Schedule and progress require an administrator account.') + (validFolder(selectedFolderUrl) ? '' : ' Add a Drive folder in Manage sets to use workbooks.'));
         if (changed) { ['exResults', 'exSaved', 'exStatus'].forEach(function(id) { if (q(id)) q(id).innerHTML = ''; }); if (q('exBatch')) q('exBatch').innerHTML = '<option value="">Loading…</option>'; }
-        closePicker(); home();
+        if (!preserveView) { loadSequence++; closePicker(); }
+        if (!preserveView) {
+            if (window.__smcUser && (window.__smcUser.role === 'admin' || window.__smcUser.role === 'co-admin')) activate('students');
+            else home();
+        }
     }
-    function home() { active = ''; if (q('evalHubLanding')) q('evalHubLanding').hidden = !selectedSetId; if (q('evalHubWorkspace')) q('evalHubWorkspace').hidden = true; }
+    function home() { navigation++; active = ''; if (q('evalHubLanding')) q('evalHubLanding').hidden = !selectedSetId; if (q('evalHubWorkspace')) q('evalHubWorkspace').hidden = true; }
     function showSets() { openTermPicker(); }
+    function refreshSets(enter) {
+        var sequence = ++loadSequence, user = owner, previousNavigation = navigation, desired = selectedSetId || savedId();
+        if (!selectedSetId) setStatus('Loading evaluation sets…');
+        SMC.api.listEvalSets().then(function(sets){
+            if (sequence !== loadSequence || user !== owner || user !== ownerKey()) return;
+            availableSets = Array.isArray(sets) ? sets.filter(function(s){return s && s.id && s.name;}) : [];
+            var found = availableSets.find(function(s){return s.id === desired;});
+            if (!desired && availableSets.length === 1) found = availableSets[0];
+            if (found) {
+                var canEnter = enter && navigation === previousNavigation;
+                pickSet(found, !canEnter);
+                if (!canEnter && !active && q('evalHubLanding') && q('evalHubWorkspace') && q('evalHubWorkspace').hidden) home();
+            } else {
+                if (selectedSetId || desired) { resetSelectedSet(); setStatus('Your previously selected set is unavailable. Choose another set.'); }
+                else setStatus(availableSets.length ? 'Choose an evaluation set to open its schedule and progress.' : 'No evaluation sets yet. Use Manage sets to create one.');
+                renderSetControl();
+            }
+        }).catch(function(e){ if (sequence === loadSequence && user === owner && user === ownerKey()) setStatus('Could not load evaluation sets: ' + (e.message || e) + '. Reopen this tab to retry.'); });
+    }
     function mount() {
         var hub = q('evalHub'); if (!hub) return false;
+        var currentOwner=ownerKey();
+        if (owner !== currentOwner) { owner=currentOwner; loadSequence++; selectedSetId=''; selectedSetName=''; selectedFolderUrl=''; availableSets=[]; studentMountedSet=''; active=''; revision++; if(q('studentPortalAdmin')) q('studentPortalAdmin').innerHTML=''; }
         if (hub.getAttribute('data-wired') !== '1') {
             hub.setAttribute('data-wired', '1');
             document.querySelectorAll('[data-eval-open]').forEach(function(b) { b.onclick = function() { activate(b.getAttribute('data-eval-open')); }; });
@@ -152,13 +188,22 @@ SMC.evalhub = (function () {
             if (q('evalHubBack')) q('evalHubBack').onclick = home;
             if (q('evalSetBack')) q('evalSetBack').onclick = showSets;
             if (q('evalChooseBtn')) q('evalChooseBtn').onclick = openTermPicker;
+            if (q('evalSetSelect')) q('evalSetSelect').onchange = function() {
+                var chosen=availableSets.find(function(s){return s.id===q('evalSetSelect').value;});
+                if (!chosen) { renderSetControl(); return; }
+                if (selectedSetId && selectedSetId !== chosen.id && !confirm('Switch evaluation sets? Any unsaved changes in the current workspace will be lost.')) { renderSetControl(); return; }
+                navigation++; pickSet(chosen);
+            };
         }
         var staff = window.__smcUser && (window.__smcUser.role === 'admin' || window.__smcUser.role === 'co-admin');
         document.querySelectorAll('[data-eval-open="students"], [data-eval-tool="students"]').forEach(function (el) { el.hidden = !staff; });
-        home(); openTermPicker(); return true;
+        if (selectedSetId) { if (staff) activate('students'); else home(); }
+        else { home(); renderSetControl(); }
+        refreshSets(!selectedSetId); return true;
     }
     function activate(view) {
-        if (!selectedSetId) { openTermPicker(); return; }
+        if (!selectedSetId) { setStatus('Choose an evaluation set above to open this workspace.'); return; }
+        navigation++;
         var workspace = q('evalHubWorkspace'), landing = q('evalHubLanding');
         var staff = window.__smcUser && (window.__smcUser.role === 'admin' || window.__smcUser.role === 'co-admin');
         if (view === 'students' && !staff) { home(); return; }
@@ -168,11 +213,11 @@ SMC.evalhub = (function () {
             document.querySelectorAll('.eval-tool-switch').forEach(function(b) { b.classList.remove('on'); });
             var panel = document.querySelector('[data-eval-panel="' + view + '"]'), sw = document.querySelector('[data-eval-tool="' + view + '"]');
             if (panel) panel.hidden = false; if (sw) sw.classList.add('on');
-            if (q('evalHubCurrentTitle')) q('evalHubCurrentTitle').textContent = view === 'workbooks' ? 'Online evaluation workbooks' : view === 'k2' ? 'Kinder–Grade 2 paper encoder' : 'Student evaluation links';
+            if (q('evalHubCurrentTitle')) q('evalHubCurrentTitle').textContent = view === 'workbooks' ? 'Online evaluation workbooks' : view === 'k2' ? 'Kinder–Grade 2 paper encoder' : 'Schedule, progress & student links';
             if (q('evalHubCurrentSub')) q('evalHubCurrentSub').textContent = selectedSetName;
             if (view === 'workbooks' && SMC.evalexport) SMC.evalexport.mount();
             if (view === 'k2' && SMC.k2manual) SMC.k2manual.mount();
-            if (view === 'students' && SMC.studentPortalAdmin) SMC.studentPortalAdmin.mount(selectedSetId);
+            if (view === 'students' && SMC.studentPortalAdmin && (studentMountedSet !== selectedSetId || !q('studentPortalAdmin').hasChildNodes())) { studentMountedSet = selectedSetId; SMC.studentPortalAdmin.mount(selectedSetId); }
         } else home();
         active = view;
     }

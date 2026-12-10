@@ -8,8 +8,8 @@
 <link rel="icon" type="image/x-icon" href="assets/favicon.ico">
 <link rel="stylesheet" href="css/eval-export.css?v=20261012r45">
 <link rel="stylesheet" href="css/k2manual.css?v=20261012r45">
-<link rel="stylesheet" href="css/evalhub.css?v=20261207sets4">
-<link rel="stylesheet" href="css/student-portal-admin.css?v=20261209workspace1">
+<link rel="stylesheet" href="css/evalhub.css?v=20261209entry2">
+<link rel="stylesheet" href="css/student-portal-admin.css?v=20261209entry2">
 <link rel="shortcut icon" href="assets/favicon.ico">
 <link rel="apple-touch-icon" href="assets/favicon.ico">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
@@ -337,11 +337,15 @@ Authentication and student data are handled by a secure server. No passwords, re
 
 <div id="evalView" style="display:none">
 <div class="eval-hub" id="evalHub">
-  <div id="evalChoosePrompt" class="eval-choose-prompt"><button type="button" class="eval-add-set-btn" id="evalChooseBtn">Choose an evaluation set</button></div>
+  <section class="eval-set-control" aria-label="Evaluation set">
+    <div class="eval-set-select-wrap"><label for="evalSetSelect">EVALUATION SET</label><select id="evalSetSelect" aria-describedby="evalSetStatus"><option value="">Loading evaluation sets…</option></select></div>
+    <button type="button" class="eval-set-manage" id="evalChooseBtn">Manage sets</button>
+    <p id="evalSetStatus" role="status" aria-live="polite">Choose a set to open its evaluation workspace.</p>
+  </section>
 
   <section class="eval-hub-landing" id="evalHubLanding" hidden>
     <div class="eval-hub-hero">
-      <button class="eval-set-back" id="evalSetBack" type="button">← Back to Sets</button>
+      <button class="eval-set-back" id="evalSetBack" type="button">Manage sets</button>
       <span class="eval-hub-eyebrow" id="evalSelectedSetName">Teachers Evaluation</span>
       <h2>What would you like to do?</h2>
       <p>Choose one focused workspace for this set. Your tools stay organized, and only the task you select appears on screen.</p>
@@ -365,7 +369,7 @@ Authentication and student data are handled by a secure server. No passwords, re
     <div class="eval-workspace-bar">
       <button class="eval-hub-back" id="evalHubBack" type="button" aria-label="Back to evaluation tools">← Tools</button>
       <div class="eval-current"><strong id="evalHubCurrentTitle">Evaluation tool</strong><span id="evalHubCurrentSub"></span></div>
-      <div class="eval-tool-switches" role="tablist" aria-label="Evaluation tools"><button class="eval-tool-switch" type="button" data-eval-tool="workbooks" role="tab">Workbooks</button><button class="eval-tool-switch" type="button" data-eval-tool="k2" role="tab">K2 Paper</button><button class="eval-tool-switch" type="button" data-eval-tool="students" role="tab" hidden>Student links</button></div>
+      <div class="eval-tool-switches" role="tablist" aria-label="Evaluation tools"><button class="eval-tool-switch" type="button" data-eval-tool="workbooks" role="tab">Workbooks</button><button class="eval-tool-switch" type="button" data-eval-tool="k2" role="tab">K2 Paper</button><button class="eval-tool-switch" type="button" data-eval-tool="students" role="tab" hidden>Schedule &amp; progress</button></div>
     </div>
     <div class="eval-panel" data-eval-panel="workbooks" hidden><div id="ebMount"></div></div>
     <div class="eval-panel" data-eval-panel="k2" hidden><div id="k2Mount"></div></div>
@@ -595,10 +599,10 @@ Save PDF</button>
 <script src="js/records.js?v=20261012r45"></script>
 <script src="js/procedures.js?v=20261012r45"></script>
 <script src="js/evaluation-progress.js?v=20261209workspace1"></script>
-<script src="js/evaluation-schedule.js?v=20261209workspace1"></script>
-<script src="js/student-portal-admin.js?v=20261209workspace1"></script>
-<script src="js/evalhub.js?v=20261207portal1"></script>
-<script src="js/evalexport.js?v=20261207sets4"></script>
+<script src="js/evaluation-schedule.js?v=20261209entry2"></script>
+<script src="js/student-portal-admin.js?v=20261209entry2"></script>
+<script src="js/evalhub.js?v=20261209entry2"></script>
+<script src="js/evalexport.js?v=20261209entry2"></script>
 <script src="js/k2manual.js?v=20261012r45"></script>
 <script src="js/profile.js?v=20261207profile2"></script>
 <script src="js/settings.js?v=20261207walk1"></script>

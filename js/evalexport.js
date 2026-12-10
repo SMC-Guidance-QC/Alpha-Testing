@@ -180,6 +180,7 @@ SMC.evalexport = (function () {
         var setId = selectedSetId(), revision = setRevision();
         if (!setId) { if (host) host.innerHTML = '<div class="ex-saved-sub">Choose an evaluation set first.</div>'; return; }
         var opts = setOptions();
+        if (!opts.expectedFolderId) { if (host) host.innerHTML = '<div class="ex-saved-sub">Add a Google Drive folder in Manage sets to use workbooks.</div>'; return; }
         SMC.api.listGeneratedEvals(opts).then(function(res) { if (setId !== selectedSetId() || revision !== setRevision()) return; if (!responseMatchesSet(res, opts)) throw new Error(backendMismatch()); renderSaved(res); }).catch(function (err) {
             if ((setId !== selectedSetId() || revision !== setRevision())) return;
             if (!host) return;
@@ -301,6 +302,7 @@ SMC.evalexport = (function () {
         readySetId = ''; readyRevision = -1; refreshControls();
         if (!setId) { status('Choose an evaluation set first.'); return; }
         var opts = setOptions();
+        if (!opts.expectedFolderId) { status('Add a Google Drive folder in Manage sets to use workbooks.', 'err'); return; }
         status('Checking the selected set’s Drive folder…');
         SMC.api.listEvalBatches(opts).then(function (res) {
             if ((setId !== selectedSetId() || revision !== setRevision())) return;
