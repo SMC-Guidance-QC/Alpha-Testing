@@ -25,3 +25,5 @@
 .spa-launcher{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:16px;margin:18px 0 8px;background:var(--smoke);border:1px solid var(--line);border-radius:10px}.spa-launcher strong{font-size:15px;color:var(--ink)}.spa-card .spa-launcher p{margin:4px 0 0;font-size:13px}.spa-launcher-download{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:9px 15px;border:1px solid var(--navy);border-radius:8px;background:var(--navy);color:#fff;text-decoration:none;font:600 14px Outfit,system-ui,sans-serif;white-space:nowrap}.spa-launcher-download:hover{opacity:.9}.spa-launcher-download:focus-visible{outline:3px solid #8cbdf0;outline-offset:2px}@media(max-width:600px){.spa-launcher{align-items:stretch;flex-direction:column}.spa-launcher-download{width:100%}}
 
 .spa-range[aria-disabled="true"] input{background:var(--smoke);border-style:dashed;color:var(--mist)}.spa-range[aria-disabled="true"] label{color:var(--mist)}
+
+.spa-tab:disabled{opacity:.62;cursor:not-allowed}.spa-tab:disabled small{opacity:1}

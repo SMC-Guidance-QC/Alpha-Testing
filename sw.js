@@ -1,6 +1,6 @@
 /* SMC Guidance Center - service worker (PWA app shell) */
 "use strict";
-var CACHE = 'smc-alpha-observed-kiosk-v1';
+var CACHE = 'smc-alpha-workspace-restore-v1';
 var CORE = [
   './',
   './index.html',

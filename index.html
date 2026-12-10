@@ -8,8 +8,8 @@
 <link rel="icon" type="image/x-icon" href="assets/favicon.ico">
 <link rel="stylesheet" href="css/eval-export.css?v=20261012r45">
 <link rel="stylesheet" href="css/k2manual.css?v=20261012r45">
-<link rel="stylesheet" href="css/evalhub.css?v=20261210direct2">
-<link rel="stylesheet" href="css/student-portal-admin.css?v=20261211observed1">
+<link rel="stylesheet" href="css/evalhub.css?v=20261211workspace2">
+<link rel="stylesheet" href="css/student-portal-admin.css?v=20261211workspace2">
 <link rel="shortcut icon" href="assets/favicon.ico">
 <link rel="apple-touch-icon" href="assets/favicon.ico">
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
@@ -356,7 +356,7 @@ Authentication and student data are handled by a secure server. No passwords, re
         <span class="eval-tool-copy"><strong>Online evaluation workbooks</strong><span>Read teacher folders, preview responses, and build template-based workbooks.</span><span class="eval-tool-meta">Google Forms &amp; Drive</span></span><span class="eval-tool-arrow">→</span>
       </button>
       <button class="eval-tool-card student-portal-tool" type="button" data-eval-open="students" hidden>
-        <span class="eval-tool-icon" aria-hidden="true">↗</span><span class="eval-tool-copy"><strong>Student evaluation links</strong><span>Assign forms by grade, section, and class-number range. Share a student-only link.</span><span class="eval-tool-meta">Grades 3–12</span></span><span class="eval-tool-arrow">→</span>
+        <span class="eval-tool-icon" aria-hidden="true">↗</span><span class="eval-tool-copy"><strong>Evaluation workspace</strong><span>View schedules and progress, manage forms, and share the student link.</span><span class="eval-tool-meta">Grades 3–12</span></span><span class="eval-tool-arrow">→</span>
       </button>
       <button class="eval-tool-card k2" type="button" data-eval-open="k2">
         <span class="eval-tool-icon"><svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M4 3h16v18H4z"/><path d="M8 8h8M8 12h8M8 16h5"/><path d="M17 15l1.5 1.5L21 14"/></svg></span>
@@ -369,7 +369,7 @@ Authentication and student data are handled by a secure server. No passwords, re
     <div class="eval-workspace-bar">
       <button class="eval-hub-back" id="evalHubBack" type="button" aria-label="Back to evaluation tools">← Tools</button>
       <div class="eval-current"><strong id="evalHubCurrentTitle">Evaluation tool</strong><span id="evalHubCurrentSub"></span></div>
-      <div class="eval-tool-switches" role="group" aria-label="Evaluation tools"><button class="eval-tool-switch" type="button" data-eval-tool="workbooks" aria-pressed="false">Workbooks</button><button class="eval-tool-switch" type="button" data-eval-tool="students" aria-pressed="false" hidden>Evaluations &amp; link</button><button class="eval-tool-switch" type="button" data-eval-tool="k2" aria-pressed="false">K2 Paper</button></div>
+      <div class="eval-tool-switches" role="group" aria-label="Evaluation tools"><button class="eval-tool-switch" type="button" data-eval-tool="workbooks" aria-pressed="false">Workbooks</button><button class="eval-tool-switch" type="button" data-eval-tool="k2" aria-pressed="false">K2 Paper</button><button class="eval-tool-switch" type="button" data-eval-tool="students" aria-pressed="false" hidden>Evaluation workspace</button></div>
     </div>
     <div class="eval-panel" data-eval-panel="workbooks" hidden><div id="ebMount"></div></div>
     <div class="eval-panel" data-eval-panel="k2" hidden><div id="k2Mount"></div></div>
@@ -600,8 +600,8 @@ Save PDF</button>
 <script src="js/procedures.js?v=20261012r45"></script>
 <script src="js/evaluation-progress.js?v=20261211observed1"></script>
 <script src="js/evaluation-schedule.js?v=20261210direct2"></script>
-<script src="js/student-portal-admin.js?v=20261211observed1"></script>
-<script src="js/evalhub.js?v=20261211observed1"></script>
+<script src="js/student-portal-admin.js?v=20261211workspace2"></script>
+<script src="js/evalhub.js?v=20261211workspace2"></script>
 <script src="js/evalexport.js?v=20261209entry2"></script>
 <script src="js/k2manual.js?v=20261012r45"></script>
 <script src="js/profile.js?v=20261207profile2"></script>

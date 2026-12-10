@@ -148,7 +148,7 @@ SMC.evalhub = (function () {
         saveId(set.id); renderSetControl();
         var label = q('evalSelectedSetName'); if (label) label.textContent = selectedSetName;
         var isAdmin = window.__smcUser && window.__smcUser.role === 'admin';
-        setStatus((isAdmin ? 'Schedule and progress are available in the evaluation workspace.' : 'The evaluation workspace is ready. Schedule and progress require an administrator account.') + (validFolder(selectedFolderUrl) ? '' : ' Add a Drive folder in Manage sets to use workbooks.'));
+        setStatus((isAdmin ? 'Open Evaluation workspace to see Schedule and Progress.' : 'The evaluation workspace is ready. Schedule and progress require an administrator account.') + (validFolder(selectedFolderUrl) ? '' : ' Add a Drive folder in Manage sets to use workbooks.'));
         if (changed) { ['exResults', 'exSaved', 'exStatus'].forEach(function(id) { if (q(id)) q(id).innerHTML = ''; }); if (q('exBatch')) q('exBatch').innerHTML = '<option value="">Loading…</option>'; }
         if (!preserveView) { loadSequence++; closePicker(); }
         if (!preserveView) {
@@ -207,7 +207,7 @@ SMC.evalhub = (function () {
     }
     function markTool(name) {
         document.querySelectorAll('.eval-tool-switch').forEach(function(b){var on=b.getAttribute('data-eval-tool')===name;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
-        var title=q('evalHubCurrentTitle');if(title)title.textContent=name==='workbooks'?'Online evaluation workbooks':name==='k2'?'Kinder–Grade 2 paper encoder':name==='schedule'?'Evaluation schedule':name==='progress'?'Student-marked progress':'Evaluations & student link';
+        var title=q('evalHubCurrentTitle');if(title)title.textContent=name==='workbooks'?'Online evaluation workbooks':name==='k2'?'Kinder–Grade 2 paper encoder':name==='schedule'?'Evaluation schedule':name==='progress'?'Student-marked progress':'Evaluation workspace';
     }
     function activate(view) {
         if (!selectedSetId) { setStatus('Choose an evaluation set above to open this workspace.'); return; }
@@ -228,7 +228,7 @@ SMC.evalhub = (function () {
         if(panelView==='students'){
             if(!SMC.studentPortalAdmin){q('studentPortalAdmin').textContent='The evaluation workspace could not load. Refresh the page or check the website deployment.';return;}
             if(studentMountedSet!==selectedSetId || !q('studentPortalAdmin').hasChildNodes()){studentMountedSet=selectedSetId;SMC.studentPortalAdmin.mount(selectedSetId);}
-            if(SMC.studentPortalAdmin.showTab)SMC.studentPortalAdmin.showTab(view==='schedule'?'schedule':view==='progress'?'progress':'manage');
+            if(SMC.studentPortalAdmin.showTab)SMC.studentPortalAdmin.showTab(view==='schedule'?'schedule':view==='progress'?'progress':admin?'schedule':'manage');
         }
     }
     return { mount: mount, activate: activate, home: home, showSets: showSets, openTermPicker: openTermPicker, getSelectedSetId: function() { return selectedSetId; }, getSelectedFolderId: function() { var m = selectedFolderUrl.match(/^https:\/\/drive\.google\.com\/(?:drive\/(?:u\/\d+\/)?folders\/([a-zA-Z0-9_-]+)|open\?id=([a-zA-Z0-9_-]+))/i); return m ? (m[1] || m[2]) : ''; }, getRevision: function() { return revision; }, get selectedSetName() { return selectedSetName; } };
