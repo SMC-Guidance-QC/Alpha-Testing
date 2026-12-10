@@ -187,6 +187,10 @@ SMC.evalhub = (function () {
             if (q('evalHubBack')) q('evalHubBack').onclick = home;
             if (q('evalSetBack')) q('evalSetBack').onclick = showSets;
             if (q('evalChooseBtn')) q('evalChooseBtn').onclick = openTermPicker;
+            document.addEventListener('smc:student-tab',function(e){
+                if (!e.detail || e.detail.setId !== selectedSetId || ['students','schedule','progress'].indexOf(active)<0) return;
+                markTool(e.detail.tab==='schedule'?'schedule':e.detail.tab==='progress'?'progress':'students');
+            });
             if (q('evalSetSelect')) q('evalSetSelect').onchange = function() {
                 var chosen=availableSets.find(function(s){return s.id===q('evalSetSelect').value;});
                 if (!chosen) { renderSetControl(); return; }
@@ -196,29 +200,36 @@ SMC.evalhub = (function () {
         }
         var staff = window.__smcUser && (window.__smcUser.role === 'admin' || window.__smcUser.role === 'co-admin');
         document.querySelectorAll('[data-eval-open="students"], [data-eval-tool="students"]').forEach(function (el) { el.hidden = !staff; });
+        document.querySelectorAll('[data-eval-tool="schedule"], [data-eval-tool="progress"]').forEach(function(el){el.hidden=!staff;el.disabled=!!staff && window.__smcUser.role!=='admin';el.title=el.disabled?'Available to administrator accounts only':'';});
         if (selectedSetId) activate('workbooks');
         else { home(); renderSetControl(); }
         refreshSets(!selectedSetId); return true;
     }
+    function markTool(name) {
+        document.querySelectorAll('.eval-tool-switch').forEach(function(b){var on=b.getAttribute('data-eval-tool')===name;b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));});
+        var title=q('evalHubCurrentTitle');if(title)title.textContent=name==='workbooks'?'Online evaluation workbooks':name==='k2'?'Kinder–Grade 2 paper encoder':name==='schedule'?'Evaluation schedule':name==='progress'?'Student-marked progress':'Evaluations & student link';
+    }
     function activate(view) {
         if (!selectedSetId) { setStatus('Choose an evaluation set above to open this workspace.'); return; }
         navigation++;
-        var workspace = q('evalHubWorkspace'), landing = q('evalHubLanding');
-        var staff = window.__smcUser && (window.__smcUser.role === 'admin' || window.__smcUser.role === 'co-admin');
-        if (view === 'students' && !staff) { home(); return; }
-        if (view === 'workbooks' || view === 'k2' || view === 'students') {
-            if (workspace) workspace.hidden = false; if (landing) landing.hidden = true;
-            document.querySelectorAll('.eval-panel').forEach(function(p) { p.hidden = true; });
-            document.querySelectorAll('.eval-tool-switch').forEach(function(b) { b.classList.remove('on'); });
-            var panel = document.querySelector('[data-eval-panel="' + view + '"]'), sw = document.querySelector('[data-eval-tool="' + view + '"]');
-            if (panel) panel.hidden = false; if (sw) sw.classList.add('on');
-            if (q('evalHubCurrentTitle')) q('evalHubCurrentTitle').textContent = view === 'workbooks' ? 'Online evaluation workbooks' : view === 'k2' ? 'Kinder–Grade 2 paper encoder' : 'Schedule, progress & student links';
-            if (q('evalHubCurrentSub')) q('evalHubCurrentSub').textContent = selectedSetName;
-            if (view === 'workbooks' && SMC.evalexport) SMC.evalexport.mount();
-            if (view === 'k2' && SMC.k2manual) SMC.k2manual.mount();
-            if (view === 'students' && SMC.studentPortalAdmin && (studentMountedSet !== selectedSetId || !q('studentPortalAdmin').hasChildNodes())) { studentMountedSet = selectedSetId; SMC.studentPortalAdmin.mount(selectedSetId); }
-        } else home();
-        active = view;
+        var workspace=q('evalHubWorkspace'), landing=q('evalHubLanding');
+        var staff=window.__smcUser && (window.__smcUser.role==='admin'||window.__smcUser.role==='co-admin'), admin=window.__smcUser && window.__smcUser.role==='admin';
+        if ((view==='students'||view==='schedule'||view==='progress') && !staff) { home(); return; }
+        if ((view==='schedule'||view==='progress') && !admin) { setStatus('Schedule and progress are available to administrator accounts only.'); return; }
+        if (['workbooks','k2','students','schedule','progress'].indexOf(view)<0) { home(); return; }
+        if(workspace)workspace.hidden=false;if(landing)landing.hidden=true;
+        document.querySelectorAll('.eval-panel').forEach(function(p){p.hidden=true;});
+        var panelView=(view==='schedule'||view==='progress')?'students':view;
+        var panel=document.querySelector('[data-eval-panel="'+panelView+'"]');if(panel)panel.hidden=false;
+        active=view; markTool(view);
+        if(q('evalHubCurrentSub'))q('evalHubCurrentSub').textContent=selectedSetName;
+        if(view==='workbooks'&&SMC.evalexport)SMC.evalexport.mount();
+        if(view==='k2'&&SMC.k2manual)SMC.k2manual.mount();
+        if(panelView==='students'){
+            if(!SMC.studentPortalAdmin){q('studentPortalAdmin').textContent='The evaluation workspace could not load. Refresh the page or check the website deployment.';return;}
+            if(studentMountedSet!==selectedSetId || !q('studentPortalAdmin').hasChildNodes()){studentMountedSet=selectedSetId;SMC.studentPortalAdmin.mount(selectedSetId);}
+            if(SMC.studentPortalAdmin.showTab)SMC.studentPortalAdmin.showTab(view==='schedule'?'schedule':view==='progress'?'progress':'manage');
+        }
     }
     return { mount: mount, activate: activate, home: home, showSets: showSets, openTermPicker: openTermPicker, getSelectedSetId: function() { return selectedSetId; }, getSelectedFolderId: function() { var m = selectedFolderUrl.match(/^https:\/\/drive\.google\.com\/(?:drive\/(?:u\/\d+\/)?folders\/([a-zA-Z0-9_-]+)|open\?id=([a-zA-Z0-9_-]+))/i); return m ? (m[1] || m[2]) : ''; }, getRevision: function() { return revision; }, get selectedSetName() { return selectedSetName; } };
 })();

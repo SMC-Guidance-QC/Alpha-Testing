@@ -4,3 +4,5 @@
 
 /* Fullscreen control remains available throughout the student flow. */
 .student-header{position:sticky;top:0;z-index:20}.student-fullscreen-toggle{min-height:44px;padding:8px 12px;border:1px solid #b9cbd8;border-radius:8px;background:#fff;color:#224e6e;font-size:14px;font-weight:650;white-space:nowrap;cursor:pointer}.student-fullscreen-toggle:hover{background:#edf5f9}.student-fullscreen-toggle:disabled{cursor:not-allowed;opacity:.65}.student-fullscreen-toggle:focus-visible{outline:3px solid #4c94d4;outline-offset:2px}@media(max-width:650px){.student-header-inner{gap:8px}.student-fullscreen-toggle{margin-left:auto;font-size:12px;padding:8px}.student-header-inner strong{font-size:13px}}
+
+.student-select-grid input{display:block;margin-top:7px;width:100%;min-height:48px;padding:8px 12px;color:var(--ink);border:1px solid #b9cbd8;background:#fff;border-radius:8px}.student-number-hint{display:block;margin-top:6px;color:var(--muted);font-size:13px}

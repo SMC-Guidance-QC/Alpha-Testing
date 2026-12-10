@@ -8,7 +8,7 @@
 <link rel="icon" type="image/x-icon" href="assets/favicon.ico">
 <link rel="stylesheet" href="css/eval-export.css?v=20261012r45">
 <link rel="stylesheet" href="css/k2manual.css?v=20261012r45">
-<link rel="stylesheet" href="css/evalhub.css?v=20261209entry2">
+<link rel="stylesheet" href="css/evalhub.css?v=20261210direct2">
 <link rel="stylesheet" href="css/student-portal-admin.css?v=20261210launcher1">
 <link rel="shortcut icon" href="assets/favicon.ico">
 <link rel="apple-touch-icon" href="assets/favicon.ico">
@@ -369,7 +369,7 @@ Authentication and student data are handled by a secure server. No passwords, re
     <div class="eval-workspace-bar">
       <button class="eval-hub-back" id="evalHubBack" type="button" aria-label="Back to evaluation tools">← Tools</button>
       <div class="eval-current"><strong id="evalHubCurrentTitle">Evaluation tool</strong><span id="evalHubCurrentSub"></span></div>
-      <div class="eval-tool-switches" role="tablist" aria-label="Evaluation tools"><button class="eval-tool-switch" type="button" data-eval-tool="workbooks" role="tab">Workbooks</button><button class="eval-tool-switch" type="button" data-eval-tool="k2" role="tab">K2 Paper</button><button class="eval-tool-switch" type="button" data-eval-tool="students" role="tab" hidden>Schedule &amp; progress</button></div>
+      <div class="eval-tool-switches" role="group" aria-label="Evaluation tools"><button class="eval-tool-switch" type="button" data-eval-tool="workbooks" aria-pressed="false">Workbooks</button><button class="eval-tool-switch" type="button" data-eval-tool="schedule" aria-pressed="false" hidden>Schedule</button><button class="eval-tool-switch" type="button" data-eval-tool="progress" aria-pressed="false" hidden>Progress</button><button class="eval-tool-switch" type="button" data-eval-tool="students" aria-pressed="false" hidden>Evaluations &amp; link</button><button class="eval-tool-switch" type="button" data-eval-tool="k2" aria-pressed="false">K2 Paper</button></div>
     </div>
     <div class="eval-panel" data-eval-panel="workbooks" hidden><div id="ebMount"></div></div>
     <div class="eval-panel" data-eval-panel="k2" hidden><div id="k2Mount"></div></div>
@@ -598,10 +598,10 @@ Save PDF</button>
 <script src="js/export.js?v=20261012r45"></script>
 <script src="js/records.js?v=20261012r45"></script>
 <script src="js/procedures.js?v=20261012r45"></script>
-<script src="js/evaluation-progress.js?v=20261210calendar1"></script>
-<script src="js/evaluation-schedule.js?v=20261210calendar1"></script>
-<script src="js/student-portal-admin.js?v=20261210launcher1"></script>
-<script src="js/evalhub.js?v=20261210calendar1"></script>
+<script src="js/evaluation-progress.js?v=20261211parity1"></script>
+<script src="js/evaluation-schedule.js?v=20261210direct2"></script>
+<script src="js/student-portal-admin.js?v=20261211parity1"></script>
+<script src="js/evalhub.js?v=20261210direct2"></script>
 <script src="js/evalexport.js?v=20261209entry2"></script>
 <script src="js/k2manual.js?v=20261012r45"></script>
 <script src="js/profile.js?v=20261207profile2"></script>
