@@ -1,6 +1,6 @@
 /* SMC Guidance Center - service worker (PWA app shell) */
 "use strict";
-var CACHE = 'smc-alpha-fullscreen-control-v2';
+var CACHE = 'smc-alpha-student-launcher-v1';
 var CORE = [
   './',
   './index.html',

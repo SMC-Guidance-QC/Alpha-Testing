@@ -1,14 +1,38 @@
 "use strict";
 window.SMC = window.SMC || {};
 SMC.studentPortalAdmin = (function () {
-    var setId = '', data = null, editing = '', generation = 0, listPage = 0, listSearch = '', listGrade = '', listSection = '', LIST_PAGE_SIZE = 8, activeTab = '';
+    var setId = '', data = null, editing = '', generation = 0, listPage = 0, listSearch = '', listGrade = '', listSection = '', LIST_PAGE_SIZE = 8, activeTab = '', batchUrl = '';
+    function clearBatch() { if (batchUrl) { URL.revokeObjectURL(batchUrl); batchUrl=''; } }
     function q(id) { return document.getElementById(id); }
     function esc(v) { return String(v == null ? '' : v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
     function msg(text, bad) { var n=q('spaMessage'); if (n) { n.textContent=text; n.className='spa-message' + (bad ? ' error' : ''); } }
     function shareMsg(text, bad) { var n=q('spaShareMessage'); if (n) { n.textContent=text; n.className='spa-message' + (bad ? ' error' : ''); } }
     function listMsg(text, bad) { var n=q('spaListMessage'); if (n) { n.textContent=text; n.className='spa-message' + (bad ? ' error' : ''); } }
     function publicUrl(token) { var u=new URL('e.html', location.href), binary=''; if (/^[a-f0-9]{48}$/.test(token)) { for(var i=0;i<token.length;i+=2) binary+=String.fromCharCode(parseInt(token.slice(i,i+2),16)); token=btoa(binary).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''); } u.hash=token; u.search=''; return u.href; }
-    function mount(id) { if (setId!==id) { listPage=0; listSearch=''; listGrade=''; listSection=''; activeTab=''; } setId=id; editing=''; data=null; var stamp=++generation; q('studentPortalAdmin').innerHTML='<div class="spa-card"><p role="status">Loading student link settings…</p></div>'; SMC.api.studentPortalAdmin({setId:id}).then(function(x){ if(stamp!==generation || id!==setId)return; data=x; render(); }).catch(function(e){ if(stamp===generation) { q('studentPortalAdmin').innerHTML='<div class="spa-card"><p class="spa-message error" role="alert">'+esc(e.message || 'Could not load the evaluation workspace.')+'</p><p>Check that the updated Apps Script backend has been deployed.</p><button type="button" class="spa-secondary" id="spaRetry">Try again</button></div>'; q('spaRetry').onclick=function(){mount(id);}; } }); }
+    function batchFile(link) {
+        var url=new URL(link);
+        if ((url.protocol!=='https:' && url.protocol!=='http:') || url.username || url.password || /["\r\n]/.test(url.href)) throw new Error('Cannot create a launcher for this link.');
+        // A percent in a batch file must be doubled to remain a literal URL character.
+        var safeLink=url.href.replace(/%/g,'%%');
+        return [
+            '@echo off',
+            'setlocal DisableDelayedExpansion',
+            'set "STUDENT_URL='+safeLink+'"',
+            'set "CHROME_PATH="',
+            'if exist "%ProgramFiles(x86)%\\Google\\Chrome\\Application\\chrome.exe" set "CHROME_PATH=%ProgramFiles(x86)%\\Google\\Chrome\\Application\\chrome.exe"',
+            'if not defined CHROME_PATH if exist "%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe" set "CHROME_PATH=%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe"',
+            'if not defined CHROME_PATH if exist "%LOCALAPPDATA%\\Google\\Chrome\\Application\\chrome.exe" set "CHROME_PATH=%LOCALAPPDATA%\\Google\\Chrome\\Application\\chrome.exe"',
+            'if not defined CHROME_PATH (',
+            '  echo Google Chrome was not found. Please ask a teacher or administrator for help.',
+            '  pause',
+            '  exit /b 1',
+            ')',
+            'start "" "%CHROME_PATH%" --kiosk "--user-data-dir=%LOCALAPPDATA%\\SMC-Evaluation-Kiosk" "%STUDENT_URL%"',
+            'endlocal',
+            ''
+        ].join('\r\n');
+    }
+    function mount(id) { clearBatch(); if (setId!==id) { listPage=0; listSearch=''; listGrade=''; listSection=''; activeTab=''; } setId=id; editing=''; data=null; var stamp=++generation; q('studentPortalAdmin').innerHTML='<div class="spa-card"><p role="status">Loading student link settings…</p></div>'; SMC.api.studentPortalAdmin({setId:id}).then(function(x){ if(stamp!==generation || id!==setId)return; data=x; render(); }).catch(function(e){ if(stamp===generation) { q('studentPortalAdmin').innerHTML='<div class="spa-card"><p class="spa-message error" role="alert">'+esc(e.message || 'Could not load the evaluation workspace.')+'</p><p>Check that the updated Apps Script backend has been deployed.</p><button type="button" class="spa-secondary" id="spaRetry">Try again</button></div>'; q('spaRetry').onclick=function(){mount(id);}; } }); }
     function render() {
         var admin=!!(window.__smcUser && window.__smcUser.role==='admin');
         var available=admin?['schedule','progress','manage','access']:['manage','access'];
@@ -30,9 +54,17 @@ SMC.studentPortalAdmin = (function () {
         activeTab=id;tabs.forEach(function(t){var selected=t.dataset.tab===id;t.setAttribute('aria-selected',String(selected));t.tabIndex=selected?0:-1;var panel=q(t.getAttribute('aria-controls'));if(panel)panel.hidden=!selected;if(selected&&focus)t.focus();});
     }
     function renderShare(){
+        clearBatch();
         var link=data.token?publicUrl(data.token):'';q('spaLinkBadge').textContent=link?'Student link active':'Not shared';q('spaLinkBadge').classList.toggle('on',!!link);
-        q('spaShareContent').innerHTML=link?'<label for="spaPublicLink">Student link</label><div class="spa-share"><input id="spaPublicLink" readonly value="'+esc(link)+'"><button type="button" id="spaCopy" class="spa-secondary">Copy link</button></div><button type="button" id="spaToggle" class="spa-danger">Disable link</button><p class="spa-note">Disabling invalidates this link. Enabling again creates a new one.</p>':'<button type="button" id="spaToggle" class="spa-primary">Enable student link</button><p class="spa-note">Nothing is shared until you enable the link.</p>';
-        q('spaToggle').onclick=function(){var active=!!data.token,btn=this;if(!confirm(active?'Disable this student link? Anyone using it will lose access.':'Enable a public student link? Anyone with it can choose any listed class number and open the matching forms.'))return;btn.disabled=true;var requestSet=setId;SMC.api.setStudentPortal({setId:requestSet,enabled:!active}).then(function(result){if(requestSet!==setId)return;data.token=result.token||'';renderShare();shareMsg(active?'Student link disabled.':'Student link is active. Copy it to share with students.');}).catch(function(e){if(requestSet===setId){btn.disabled=false;shareMsg(e.message,true);}});};
+        q('spaShareContent').innerHTML=link?'<label for="spaPublicLink">Student link</label><div class="spa-share"><input id="spaPublicLink" readonly value="'+esc(link)+'"><button type="button" id="spaCopy" class="spa-secondary">Copy link</button></div><div class="spa-launcher"><div><strong>Windows fullscreen launcher</strong><p>Download a .bat file for this set. It opens the student link in Chrome fullscreen.</p></div><a id="spaDownloadLauncher" class="spa-launcher-download" download="Student-Evaluation-Kiosk.bat">Download .bat</a></div><p class="spa-note">The file contains your student link. Share it only with intended users. If you disable the link and enable it again, download a new file. Chrome kiosk mode does not lock Windows.</p><button type="button" id="spaToggle" class="spa-danger">Disable link</button>':'<button type="button" id="spaToggle" class="spa-primary">Enable student link</button><p class="spa-note">Nothing is shared until you enable the link. A Windows fullscreen launcher will be ready to download.</p>';
+        if(link){
+            try {
+                if(!/^[a-f0-9]{48}$/.test(data.token)) throw new Error('The student link is invalid.');
+                batchUrl=URL.createObjectURL(new Blob([batchFile(link)],{type:'application/octet-stream'}));
+                q('spaDownloadLauncher').href=batchUrl;
+            } catch(e) { var a=q('spaDownloadLauncher'); if(a) a.remove(); shareMsg('Could not prepare the Windows launcher. Try refreshing this page.',true); }
+        }
+        q('spaToggle').onclick=function(){var active=!!data.token,btn=this;if(!confirm(active?'Disable this student link? Anyone using it will lose access.':'Enable a public student link? Anyone with it can choose any listed class number and open the matching forms.'))return;btn.disabled=true;var requestSet=setId;SMC.api.setStudentPortal({setId:requestSet,enabled:!active}).then(function(result){if(requestSet!==setId)return;data.token=result.token||'';renderShare();if(active)shareMsg('Student link disabled.');else if(!data.token)shareMsg('Could not verify the student link. Please try again.',true);else if(q('spaDownloadLauncher'))shareMsg('Student link is active. Copy the link or download the Windows launcher.');}).catch(function(e){if(requestSet===setId){btn.disabled=false;shareMsg(e.message,true);}});};
         if(q('spaCopy'))q('spaCopy').onclick=function(){var input=q('spaPublicLink');input.select();if(navigator.clipboard&&window.isSecureContext)navigator.clipboard.writeText(input.value).then(function(){shareMsg('Student link copied.');}).catch(function(){shareMsg('Select and copy the link shown above.');});else shareMsg('Select and copy the link shown above.');};
     }
     function listOptions() {
