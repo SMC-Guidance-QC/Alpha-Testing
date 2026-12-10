@@ -7,10 +7,9 @@
         var box=q('fullscreenNotice'), button=q('enterFullscreen'), toggle=q('fullscreenToggle');
         var inFullscreen=!!document.fullscreenElement, supported=!!(document.fullscreenEnabled && document.documentElement.requestFullscreen);
         if(toggle){toggle.textContent=supported?(inFullscreen?'Exit fullscreen':'Enter fullscreen'):'Fullscreen unavailable';toggle.disabled=!supported||fullscreenPending;toggle.setAttribute('aria-pressed',String(inFullscreen));}
-        if(!box || !button)return;
+        if(!box)return;
         if(!sessionActive){box.hidden=true;return;} box.hidden=false;
-        q('fullscreenText').textContent=inFullscreen?'Fullscreen is on. Finish every form before leaving.':(supported?'Fullscreen is off. Return to fullscreen to keep working. You can ask your teacher for help.':'Fullscreen is not available on this device. Continue here and ask your teacher for help if needed.');
-        button.hidden=inFullscreen||!supported;button.disabled=fullscreenPending;
+        q('fullscreenText').textContent=inFullscreen?'Fullscreen is on. Finish every form before leaving.':'Ask your teacher for help if you need fullscreen.';
     }
     function requestFocus(){
         if(document.fullscreenElement || fullscreenPending){fullscreenStatus();return;}
@@ -32,8 +31,7 @@
     }
     document.addEventListener('pointerdown',firstInteraction,true);document.addEventListener('keydown',firstInteraction,true);
     window.addEventListener('beforeunload',function(e){if(sessionActive && forms.some(function(_,i){return !marked[i];})){e.preventDefault();e.returnValue='';}});
-    q('fullscreenToggle').onclick=function(){entryAttempted=true;if(document.fullscreenElement && document.exitFullscreen){autoFullscreenAllowed=false;focusEpoch++;document.exitFullscreen().catch(fullscreenStatus);}else{autoFullscreenAllowed=true;requestFocus();}};
-    q('enterFullscreen').onclick=function(){entryAttempted=true;autoFullscreenAllowed=true;requestFocus();};fullscreenStatus();
+    fullscreenStatus();
     function notice(message,bad){q('studentNotice').textContent=message;q('studentNotice').classList.toggle('error',!!bad);}
     function api(action,payload){var url=SMC.config && SMC.config.apiUrl;if(!url||url.indexOf('PASTE_')===0)return Promise.reject(new Error('The student portal is not configured. Please contact your teacher.'));return fetch(url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:action,payload:payload})}).then(function(r){return r.json();}).then(function(x){if(!x.ok)throw new Error(x.error||'Could not load the student portal.');return x.data;}).catch(function(e){if(e instanceof SyntaxError)throw new Error('The school server could not be reached. Please contact your teacher.');throw e;});}
     function option(value,label){var o=document.createElement('option');o.value=String(value);o.textContent=label;return o;}

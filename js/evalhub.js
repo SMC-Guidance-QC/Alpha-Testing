@@ -189,7 +189,7 @@ SMC.evalhub = (function () {
             if (q('evalChooseBtn')) q('evalChooseBtn').onclick = openTermPicker;
             document.addEventListener('smc:student-tab',function(e){
                 if (!e.detail || e.detail.setId !== selectedSetId || ['students','schedule','progress'].indexOf(active)<0) return;
-                markTool(e.detail.tab==='schedule'?'schedule':e.detail.tab==='progress'?'progress':'students');
+                markTool('students');
             });
             if (q('evalSetSelect')) q('evalSetSelect').onchange = function() {
                 var chosen=availableSets.find(function(s){return s.id===q('evalSetSelect').value;});

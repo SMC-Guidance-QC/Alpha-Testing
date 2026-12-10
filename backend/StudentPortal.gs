@@ -69,12 +69,13 @@ function spLock(fn) { var lock=LockService.getScriptLock(); lock.waitLock(30000)
 function handleStudentPortalAdmin(session, p) {
     var set = spSet(p.setId), links = spReadLinks(false).filter(function (r) { return r.setId === set.id; });
     var portal = spReadPortals(false).filter(function (r) { return r.setId === set.id && r.active; })[0];
-    return { parityVersion:1, setName:set.name, links:links.map(function (r) { return { id:r.id, grade:r.grade, section:r.section, first:r.first, last:r.last, teacher:r.teacher, url:r.url, numberMode:r.numberMode }; }), token:portal ? portal.token : '' };
+    return { parityVersion:2, setName:set.name, links:links.map(function (r) { return { id:r.id, grade:r.grade, section:r.section, first:r.first, last:r.last, teacher:r.teacher, url:r.url, numberMode:r.numberMode }; }), token:portal ? portal.token : '' };
 }
 function handleSaveStudentForm(session, p) { return spLock(function () {
-    var set = spSet(p.setId), id = String(p.id || ''), grade = spGrade(p.grade), section=spSafeText(p.section,'section',100), teacher=spSafeText(p.teacher,'teacher name',120), first=spNumber(p.first,'first class number'), last=spNumber(p.last,'last class number'), url=spFormUrl(p.url);
-    if (last < first || last-first > 499) throw httpError('The range must be in order and contain at most 500 class numbers.', 'BAD_REQUEST');
-    var mode=String(p.numberMode || 'all'); if(['all','odd','even'].indexOf(mode)<0) throw httpError('Choose all, odd, or even class numbers.', 'BAD_REQUEST');
+    var set = spSet(p.setId), id = String(p.id || ''), grade = spGrade(p.grade), section=spSafeText(p.section,'section',100), teacher=spSafeText(p.teacher,'teacher name',120), mode=String(p.numberMode || 'all'), url=spFormUrl(p.url);
+    if(['all','odd','even'].indexOf(mode)<0) throw httpError('Choose all, odd, or even class numbers.', 'BAD_REQUEST');
+    var first=mode==='all' ? spNumber(p.first,'first class number') : 1, last=mode==='all' ? spNumber(p.last,'last class number') : 9999;
+    if (last < first || (mode==='all' && last-first > 499)) throw httpError('The range must be in order and contain at most 500 class numbers.', 'BAD_REQUEST');
     var candidate={first:first,last:last,numberMode:mode}; if(!spEligible(candidate,first) && (first===last || !spEligible(candidate,first+1))) throw httpError('There are no matching class numbers in this range.', 'BAD_REQUEST');
     var links=spReadLinks(true), existing=id ? links.filter(function (x) { return x.id===id && x.setId===set.id; })[0] : null;
     if (id && !existing) throw httpError('Evaluation not found in this set.', 'NOT_FOUND');
@@ -83,7 +84,7 @@ function handleSaveStudentForm(session, p) { return spLock(function () {
     var d=spSheet('StudentEvalLinks', STUDENT_FORM_HEADERS, true), now=new Date().toISOString();
     spEnsureNumberMode(d);
     var item={ id:id || randomToken(16), setId:set.id, grade:grade, section:section, firstNumber:first, lastNumber:last, teacher:teacher, formUrl:url, numberMode:mode, createdBy:existing ? existing.createdBy : session.username, createdAt:existing ? existing.createdAt : now, updatedAt:now };
-    spWrite(d, existing && existing.row, item); return { id:item.id, saved:true, parityVersion:1, numberMode:mode };
+    spWrite(d, existing && existing.row, item); return { id:item.id, saved:true, parityVersion:2, numberMode:mode };
 }); }
 function handleDeleteStudentForm(session, p) { return spLock(function () {
     var set=spSet(p.setId), item=spReadLinks(false).filter(function (x) { return x.id===String(p.id || '') && x.setId===set.id; })[0];
@@ -104,10 +105,10 @@ function spPublicSet(token) {
 }
 function handleStudentPortalInfo(p) {
     var set=spPublicSet(p.portalToken), groups={};
-    spReadLinks(false).filter(function (x) { return x.setId===set.id && x.grade>=3 && x.grade<=12 && x.section && x.first>=1 && x.last>=x.first && x.last-x.first<=499; }).forEach(function(x) {
+    spReadLinks(false).filter(function (x) { return x.setId===set.id && x.grade>=3 && x.grade<=12 && x.section && x.first>=1 && x.last>=x.first && (x.last-x.first<=499 || (x.numberMode!=='all' && x.first===1 && x.last===9999)); }).forEach(function(x) {
         var k=x.grade+'|'+x.section.toLowerCase(); if (!groups[k]) groups[k]={grade:x.grade,section:x.section,numbers:{},requiresClassNumberEntry:false};
         if(x.numberMode!=='all') groups[k].requiresClassNumberEntry=true;
-        for (var n=x.first;n<=x.last;n++) if(spEligible(x,n)) groups[k].numbers[n]=true;
+        if(x.last-x.first<=499) for (var n=x.first;n<=x.last;n++) if(spEligible(x,n)) groups[k].numbers[n]=true;
     });
     return { name:set.name, groups:Object.keys(groups).map(function (k) { var x=groups[k]; return {grade:x.grade,section:x.section,requiresClassNumberEntry:x.requiresClassNumberEntry,numbers:Object.keys(x.numbers).map(Number).sort(function(a,b){return a-b;})}; }).sort(function(a,b){return a.grade-b.grade || a.section.localeCompare(b.section);}) };
 }
@@ -117,9 +118,22 @@ function spMarks(create) {
     var c=d.cols;return d.values.slice(1).map(function(r,i){return {row:i+2,setId:String(r[c.setId]||''),linkId:String(r[c.linkId]||''),linkVersion:String(r[c.linkVersion]||''),grade:Number(r[c.grade]),section:String(r[c.section]||''),number:Number(r[c.number])};}).filter(function(x){return x.setId&&x.linkId;});
 }
 function spMarkMatches(mark,link,number){return mark.setId===link.setId&&mark.linkId===link.id&&mark.linkVersion===link.updatedAt&&mark.grade===link.grade&&mark.section.toLowerCase()===link.section.toLowerCase()&&mark.number===number;}
+// Highest entered number is an observation, not an authenticated roster.
+var STUDENT_SEEN_HEADERS=['setId','grade','section','highest','updatedAt'];
+function spSeen(create){
+    var d=spSheet('StudentEvalSeen',STUDENT_SEEN_HEADERS,create); if(!d)return [];
+    var c=d.cols;return d.values.slice(1).map(function(r,i){return {row:i+2,setId:String(r[c.setId]||''),grade:Number(r[c.grade]),section:String(r[c.section]||''),highest:Number(r[c.highest])||0};}).filter(function(r){return r.setId&&r.section;});
+}
+function spRememberSeen(token,setId,grade,section,number){return spLock(function(){
+    if(spPublicSet(token).id!==setId)throw httpError('This student link is invalid or no longer active.','NOT_FOUND');
+    var rows=spSeen(true),old=rows.filter(function(x){return x.setId===setId&&x.grade===grade&&x.section.toLowerCase()===section.toLowerCase();})[0];
+    if(!old || number>old.highest){var d=spSheet('StudentEvalSeen',STUDENT_SEEN_HEADERS,true);spWrite(d,old&&old.row,{setId:setId,grade:grade,section:section,highest:number,updatedAt:new Date().toISOString()});}
+});}
 function handleStudentPortalForms(p) {
     var set=spPublicSet(p.portalToken), grade=spGrade(p.grade), section=spSafeText(p.section,'section',100), number=spNumber(p.number,'class number'), marks=spMarks(false);
-    var forms=spReadLinks(false).filter(function(x){return x.setId===set.id&&x.grade===grade&&x.section.toLowerCase()===section.toLowerCase()&&spEligible(x,number);}).map(function(x){return {id:x.id,teacher:x.teacher,url:spFormUrl(x.url),marked:marks.some(function(m){return spMarkMatches(m,x,number);})};});
+    var links=spReadLinks(false), sectionLinks=links.filter(function(x){return x.setId===set.id&&x.grade===grade&&x.section.toLowerCase()===section.toLowerCase();});
+    if(sectionLinks.some(function(x){return x.numberMode!=='all'&&x.first===1&&x.last===9999;})) spRememberSeen(p.portalToken,set.id,grade,section,number);
+    var forms=sectionLinks.filter(function(x){return spEligible(x,number);}).map(function(x){return {id:x.id,teacher:x.teacher,url:spFormUrl(x.url),marked:marks.some(function(m){return spMarkMatches(m,x,number);})};});
     return {forms:forms};
 }
 function handleMarkStudentEvaluation(p) {return spLock(function(){
@@ -136,8 +150,12 @@ function handleMarkStudentEvaluation(p) {return spLock(function(){
     return {marked:p.marked};
 });}
 function handleEvaluationProgress(session,p){
-    var set=spSet(p.setId),marks=spMarks(false),links=spReadLinks(false).filter(function(x){return x.setId===set.id;});
-    return {evaluations:links.map(function(x){var done=[],pending=[];for(var n=x.first;n<=x.last&&n-x.first<500;n++){if(!spEligible(x,n))continue;(marks.some(function(m){return spMarkMatches(m,x,n);})?done:pending).push(n);}return {teacher:x.teacher,grade:x.grade,section:x.section,first:x.first,last:x.last,numberMode:x.numberMode,done:done,notMarked:pending};})};
+    var set=spSet(p.setId),marks=spMarks(false),seen=spSeen(false),links=spReadLinks(false).filter(function(x){return x.setId===set.id;});
+    return {evaluations:links.map(function(x){var done=[],pending=[],observed=x.numberMode!=='all'&&x.first===1&&x.last===9999,highest=0;
+        if(observed){seen.forEach(function(r){if(r.setId===set.id&&r.grade===x.grade&&r.section.toLowerCase()===x.section.toLowerCase())highest=Math.max(highest,r.highest);});marks.forEach(function(m){if(m.setId===set.id&&m.grade===x.grade&&m.section.toLowerCase()===x.section.toLowerCase())highest=Math.max(highest,m.number);});}
+        var limit=observed?Math.min(9999,highest):x.last,marked={};marks.forEach(function(m){if(spMarkMatches(m,x,m.number))marked[m.number]=true;});
+        for(var n=x.first;n<=limit;n++){if(spEligible(x,n))(marked[n]?done:pending).push(n);}
+        return {teacher:x.teacher,grade:x.grade,section:x.section,first:x.first,last:x.last,numberMode:x.numberMode,observedLimit:observed,highestEntered:observed?highest:null,done:done,notMarked:pending};})};
 }
 
 // Private evaluation-day schedule. Only the administrator actions expose it.
